@@ -1,0 +1,171 @@
+import Foundation
+import Observation
+import UserNotifications
+
+@MainActor @Observable
+final class LifeStore {
+    private nonisolated struct Archive: Codable, Sendable {
+        var power: PowerReading?
+        var runs: [LaundryRun] = []
+        var selectedMachine = ""
+        var snapshot: ChargerSnapshot?
+    }
+
+    private let services: CampusServices
+    private let vault: KeychainStore
+    private let file = ProtectedFile<Archive>(name: "life.json")
+    private var archive = Archive()
+    private let ephemeral: Bool
+
+    private(set) var powerBusy = false
+    private(set) var chargerBusy = false
+    private(set) var washerBusy = false
+    private(set) var hasToken = false
+    private(set) var status: LaundryStatus?
+    var powerError: String?
+    var washerError: String?
+    var chargerError: String?
+    var notice: String?
+
+    var power: PowerReading? { archive.power }
+    var snapshot: ChargerSnapshot? { archive.snapshot }
+    var runs: [LaundryRun] { archive.runs }
+    var selectedMachine: String { archive.selectedMachine }
+
+    init(services: CampusServices = CampusServices(), vault: KeychainStore = .shared, ephemeral: Bool = false) {
+        self.services = services
+        self.vault = vault
+        self.ephemeral = ephemeral
+        if !ephemeral, let saved = try? file.read() {
+            archive = saved
+            removeExpired(now: .now)
+        }
+    }
+
+    func restoreToken() async {
+        guard !ephemeral else { return }
+        hasToken = (try? await vault.data(for: .laundry)) != nil
+    }
+
+    private func persist() {
+        guard !ephemeral else { return }
+        do { try file.write(archive) }
+        catch { notice = "无法保存生活设置，请检查设备存储空间。" }
+    }
+
+    @discardableResult
+    func loadPower(_ room: DormRoom) async -> Bool {
+        guard !powerBusy else { return false }
+        powerBusy = true
+        powerError = nil
+        defer { powerBusy = false }
+        do {
+            archive.power = try await services.power(for: room)
+            persist()
+            return true
+        } catch {
+            powerError = AcademicStore.explain(error)
+            return false
+        }
+    }
+
+    func forgetRoom() {
+        archive.power = nil
+        powerError = nil
+        persist()
+    }
+
+    func loadChargers() async {
+        guard !chargerBusy else { return }
+        chargerBusy = true
+        chargerError = nil
+        defer { chargerBusy = false }
+        do {
+            archive.snapshot = try await services.chargers()
+            persist()
+        } catch {
+            if !Task.isCancelled { chargerError = AcademicStore.explain(error) }
+        }
+    }
+
+    func loadWasher(serial: String, token: String) async {
+        guard !washerBusy else { return }
+        washerBusy = true
+        washerError = nil
+        status = nil
+        defer { washerBusy = false }
+        do {
+            var secret = token.trimmingCharacters(in: .whitespacesAndNewlines)
+            if secret.isEmpty, let data = try await vault.data(for: .laundry) {
+                secret = String(decoding: data, as: UTF8.self)
+            }
+            let value = try await services.laundry(serial: serial, token: secret)
+            try Task.checkCancellation()
+            if !token.isEmpty && !ephemeral { try await vault.save(Data(secret.utf8), for: .laundry) }
+            hasToken = true
+            status = value
+            archive.selectedMachine = serial
+            persist()
+        } catch { washerError = AcademicStore.explain(error) }
+    }
+
+    func forgetToken() async {
+        do {
+            if !ephemeral { try await vault.remove(.laundry) }
+            hasToken = false
+            status = nil
+            archive.selectedMachine = ""
+            washerError = nil
+            persist()
+        } catch { washerError = AcademicStore.explain(error) }
+    }
+
+    @discardableResult
+    func start(_ run: LaundryRun) -> Bool {
+        guard run.interval.end > Date.now, run.interval.duration > 0 else { return false }
+        if let serial = run.machine, runs.contains(where: { $0.machine == serial && $0.interval.end > Date.now }) {
+            washerError = "该设备已在计时，可到「活动」中查看。"
+            return false
+        }
+        archive.runs.append(run)
+        archive.runs.sort { $0.interval.end < $1.interval.end }
+        persist()
+        return true
+    }
+
+    func stop(_ run: LaundryRun) {
+        archive.runs.removeAll { $0.id == run.id }
+        if !ephemeral {
+            let center = UNUserNotificationCenter.current()
+            center.removePendingNotificationRequests(withIdentifiers: [run.id.uuidString])
+            center.removeDeliveredNotifications(withIdentifiers: [run.id.uuidString])
+        }
+        persist()
+    }
+
+    func removeExpired(now: Date) {
+        if runs.contains(where: { $0.interval.end <= now }) {
+            archive.runs.removeAll { $0.interval.end <= now }
+            persist()
+        }
+    }
+
+    func remind(_ run: LaundryRun) async {
+        guard !ephemeral else { return }
+        let center = UNUserNotificationCenter.current()
+        do {
+            guard try await center.requestAuthorization(options: [.alert, .sound]) else {
+                notice = "计时已开始。请在系统设置中允许通知，以便结束时提醒。"
+                return
+            }
+            let remaining = run.interval.end.timeIntervalSinceNow
+            guard remaining > 0, runs.contains(run) else { return }
+            let content = UNMutableNotificationContent()
+            content.title = run.kind.rawValue + "计时结束"
+            content.body = run.label.isEmpty ? "记得及时收取衣物。" : "\(run.label) · 记得及时收取衣物。"
+            content.sound = .default
+            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, remaining), repeats: false)
+            try await center.add(UNNotificationRequest(identifier: run.id.uuidString, content: content, trigger: trigger))
+        } catch { notice = "计时已开始，但未能设置结束提醒。" }
+    }
+}
