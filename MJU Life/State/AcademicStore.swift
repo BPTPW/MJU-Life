@@ -44,6 +44,22 @@ final class AcademicStore {
         await refresh()
     }
 
+    var grades: [Grade]? { archive?.result.grades }
+    private(set) var gradeError: String?
+
+    func loadGrades() async {
+        guard !busy, !isExample, var next = archive else { return }
+        busy = true
+        gradeError = nil
+        defer { busy = false }
+        do {
+            next.result.grades = try await client.grades(storage.credentials(), term: next.result.schedule.term)
+            try Task.checkCancellation()
+            try await storage.save(next, newLogin: nil)
+            archive = next
+        } catch { gradeError = Self.explain(error) }
+    }
+
     func term(year: Int, semester: Semester) -> Term {
         var term = Term(year: year, semester: semester)
         if let current = schedule?.term, current.id == term.id { return current }
@@ -109,6 +125,8 @@ final class AcademicStore {
             try Task.checkCancellation()
             var next = archive.flatMap { !isExample && username == credentials.username ? $0 : nil }
                 ?? StudentArchive(result: result)
+            var result = result
+            if next.result.schedule.term.id == result.schedule.term.id { result.grades = next.result.grades }
             next.store(result)
             try await storage.save(next, newLogin: isLogin ? credentials : nil)
             username = credentials.username

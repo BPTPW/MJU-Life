@@ -3,6 +3,7 @@ import Foundation
 nonisolated struct SyncResult: Codable, Hashable {
     var schedule: AcademicSchedule
     var options: AcademicOptions?
+    var grades: [Grade]?
 }
 
 extension AcademicClient {

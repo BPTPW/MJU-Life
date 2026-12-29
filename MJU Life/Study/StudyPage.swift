@@ -4,7 +4,8 @@ struct StudyPage: View {
     @Environment(AcademicStore.self) private var academic
     @Environment(CampusNavigation.self) private var navigation
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var exams = false
+    @State private var section = "课表"
+    private var exams: Bool { section == "考试" }
     @State private var courseWeek: Int?
     @State private var examWeek: Int?
     @AppStorage("examsInWeek") private var weekMode = false
@@ -13,8 +14,8 @@ struct StudyPage: View {
         VStack(spacing: 0) {
             header(academic.schedule)
             if let schedule = academic.schedule {
-                content(schedule)
-                    .id(schedule.term)
+                if section == "成绩" { GradeList(term: schedule.term) }
+                else { content(schedule).id(schedule.term) }
             } else {
                 ScrollView {
                     if !academic.isSignedIn { LoginInvitation().padding(19) }
@@ -40,12 +41,12 @@ struct StudyPage: View {
     private func header(_ schedule: AcademicSchedule?) -> some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
-                StudyTabs(exams: $exams)
+                CampusTabs(labels: ["课表", "考试", "成绩"], value: $section)
                 Spacer(minLength: 0)
                 headerControls(schedule)
             }
             VStack(alignment: .leading, spacing: 4) {
-                StudyTabs(exams: $exams)
+                CampusTabs(labels: ["课表", "考试", "成绩"], value: $section)
                 HStack {
                     Spacer(minLength: 0)
                     headerControls(schedule)
@@ -60,7 +61,7 @@ struct StudyPage: View {
     private func headerControls(_ schedule: AcademicSchedule?) -> some View {
         HStack(spacing: 4) {
             if academic.busy { ProgressView() }
-            if let schedule, !exams || weekMode {
+            if let schedule, section != "成绩", !exams || weekMode {
                 WeekControls(term: schedule.term, range: schedule.weekRange,
                              marked: exams ? schedule.examWeeks : schedule.courseWeeks,
                              current: schedule.term.week(of: navigation.now),
@@ -196,47 +197,48 @@ private struct ExamViewToggle: View {
     }
 }
 
-struct StudyTabs: View {
-    @Binding var exams: Bool
+struct CampusTabs: View {
+    let labels: [String]
+    @Binding var value: String
     @Namespace private var selection
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         HStack(spacing: 4) {
-            tab("课表", isExam: false)
-            tab("考试", isExam: true)
+            ForEach(labels, id: \.self) { tab($0) }
         }
-        .campusFeedback(.selection, trigger: exams)
+        .campusFeedback(.selection, trigger: value)
     }
 
-    private func tab(_ title: String, isExam: Bool) -> some View {
-        let selected = exams == isExam
+    private func tab(_ title: String) -> some View {
+        let selected = value == title
         return Button {
-            withAnimation(.campus(reduceMotion)) { exams = isExam }
+            withAnimation(.campus(reduceMotion)) { value = title }
         } label: {
             Text(title)
-                .font(.title3.bold())
+                .font(.headline.bold())
                 .foregroundStyle(selected ? Color.canvas : Color.muted)
-                .padding(.horizontal, 16)
-                .frame(minHeight: 46)
+                .padding(.horizontal, 10)
+                .frame(minWidth: 44, minHeight: 38)
                 .background {
                     if selected { Capsule().fill(Color.ink).matchedGeometryEffect(
                         id: "selected",
                         in: selection
                     ) }
                 }
+                .frame(minHeight: 44)
                 .contentShape(Capsule())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier(isExam ? "showExams" : "showCourses")
+        .accessibilityIdentifier(["考试": "showExams", "课表": "showCourses"][title] ?? title)
     }
 }
 
 #if DEBUG
     #Preview("学习") { NavigationStack { StudyPage() }.exampleEnvironment() }
     #Preview("学习选项") {
-        @Previewable @State var exams = false
-        StudyTabs(exams: $exams)
+        @Previewable @State var section = "课表"
+        CampusTabs(labels: ["课表", "考试", "成绩"], value: $section)
     }
 #endif
