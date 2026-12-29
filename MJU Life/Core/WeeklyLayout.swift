@@ -14,9 +14,10 @@ nonisolated extension AcademicSchedule {
         for course in classes(week: week, weekday: weekday) {
             guard let slot = course.slot else { continue }
             if let index = result.lastIndex(where: {
-                $0.colorKey == course.colorKey && $0.location == course.location && $0.adjusted == course.adjusted &&
-                $0.code == course.code && $0.group == course.group &&
-                $0.slot?.last == slot.first - 1 && (slot.first - 1) % 4 != 0
+                $0.colorKey == course.colorKey && $0.location == course.location && $0
+                    .adjusted == course.adjusted &&
+                    $0.code == course.code && $0.group == course.group &&
+                    $0.slot?.last == slot.first - 1 && (slot.first - 1) % 4 != 0
             }) {
                 result[index].slot?.last = slot.last
             } else {
@@ -33,7 +34,7 @@ nonisolated extension AcademicSchedule {
         for period in range {
             let entries = courses.filter {
                 guard let slot = $0.slot else { return false }
-                return (slot.first...slot.last).contains(period)
+                return (slot.first ... slot.last).contains(period)
             }
             guard !entries.isEmpty else { continue }
             if let last = result.last, last.last + 1 == period, last.courses == entries {
@@ -49,8 +50,9 @@ nonisolated extension AcademicSchedule {
         let last = courses.compactMap { course -> Int? in
             guard let slot = course.slot, slot.weeks.contains(week) else { return nil }
             return slot.last
-        }.max() ?? 8
-        return last <= 8 ? [1...4, 5...8] : [1...4, 5...8, 9...last]
+        }
+        .max() ?? 8
+        return last <= 8 ? [1 ... 4, 5 ... 8] : [1 ... 4, 5 ... 8, 9 ... last]
     }
 
     func nextExam(at now: Date) -> Exam? {

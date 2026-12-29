@@ -9,13 +9,17 @@ extension AcademicClient {
     private static let courseIndex = "kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151&layout=default"
     private static let examIndex = "kwgl/kscx_cxXsksxxIndex.html?gnmkdm=N358105&layout=default"
 
-    func sync(_ credentials: Credentials, term: Term? = nil, code: String = "") async throws -> SyncResult {
+    func sync(_ credentials: Credentials, term: Term? = nil,
+              code: String = "") async throws -> SyncResult
+    {
         try await withSession(credentials, code: code) { client in
             try await client.fetchSchedule(requested: term)
         }
     }
 
-    nonisolated static func resolveTerm(requested: Term?, options: AcademicOptions?, current: Term) -> Term {
+    nonisolated static func resolveTerm(requested: Term?, options: AcademicOptions?,
+                                        current: Term) -> Term
+    {
         if let requested { return requested }
         guard let options, !options.contains(current) else { return current }
         return options.selected ?? current
@@ -50,31 +54,42 @@ extension AcademicClient {
             referer: Self.examIndex, term: term,
             fields: [("ksmcdmb_id", ""), ("kch", ""), ("kc", ""), ("ksrq", ""), ("kkbm_id", "")]
         )
-        schedule.exams = AcademicDecoder.unique(try examRows.map(AcademicDecoder.exam)).sorted {
+        schedule.exams = try AcademicDecoder.unique(examRows.map(AcademicDecoder.exam)).sorted {
             ($0.interval?.start ?? .distantFuture) < ($1.interval?.start ?? .distantFuture)
         }
         schedule.fetchedAt = .now
         return SyncResult(schedule: schedule, options: options)
     }
 
-    private func courseRequest(_ action: String, term: Term, field: (String, String)) async throws -> Data {
+    private func courseRequest(_ action: String, term: Term,
+                               field: (String, String)) async throws -> Data
+    {
         let form = [("xnm", String(term.year)), ("xqm", term.semester.rawValue), field]
-        return try await school("kbcx/xskbcx_\(action).html?gnmkdm=N2151", form: form, referer: Self.courseIndex).body
+        return try await school(
+            "kbcx/xskbcx_\(action).html?gnmkdm=N2151",
+            form: form,
+            referer: Self.courseIndex
+        ).body
     }
 
-    func pages(path: String, referer: String, term: Term, fields: [(String, String)]) async throws -> [JSONMap] {
+    func pages(path: String, referer: String, term: Term,
+               fields: [(String, String)]) async throws -> [JSONMap]
+    {
         var records: [JSONMap] = []
         let pageSize = 100
-        for page in 1...30 {
+        for page in 1 ... 30 {
             let form = fields + [
                 ("xnm", String(term.year)), ("xqm", term.semester.rawValue),
                 ("_search", "false"), ("nd", String(Int(Date.now.timeIntervalSince1970 * 1000))),
-                ("queryModel.showCount", String(pageSize)), ("queryModel.currentPage", String(page)),
-                ("queryModel.sortName", " "), ("queryModel.sortOrder", "asc"), ("time", String(page))
+                ("queryModel.showCount", String(pageSize)),
+                ("queryModel.currentPage", String(page)),
+                ("queryModel.sortName", " "), ("queryModel.sortOrder", "asc"),
+                ("time", String(page)),
             ]
             let response = try await school(path, form: form, referer: referer)
             let root = try CampusHTTP.json(response.body)
-            let table = [root, root["data"] as? JSONMap, root["result"] as? JSONMap].compactMap { $0 }
+            let table = [root, root["data"] as? JSONMap, root["result"] as? JSONMap]
+                .compactMap { $0 }
                 .first { $0["items"] is [JSONMap] }
             guard let table, let rows = table["items"] as? [JSONMap] else {
                 throw CampusError.malformed("教务系统没有返回有效的列表。")

@@ -26,14 +26,18 @@ struct PowerView: View {
                                 else { Label("刷新", systemImage: "arrow.clockwise") }
                             }.buttonStyle(.glass)
                         }.disabled(life.powerBusy)
-                        if let message = life.powerError { Notice(text: message, symbol: "exclamationmark.triangle") }
+                        if let message = life.powerError { Notice(
+                            text: message,
+                            symbol: "exclamationmark.triangle"
+                        ) }
                         if !reading.historyAvailable {
                             Notice(text: "余电已更新，用电记录暂时不可用。")
                         } else if !reading.history.isEmpty {
                             PowerHistory(readings: reading.history)
                         } else { Notice(text: "近 30 天暂无用电记录。") }
                         Button("移除已保存的房间", role: .destructive) { forget = true }
-                            .font(.subheadline).disabled(life.powerBusy)
+                            .font(.subheadline)
+                            .disabled(life.powerBusy)
                     }.padding(18)
                 }.refreshable { await query(reading.room) }
             } else {
@@ -77,7 +81,9 @@ struct DormSelector: View {
                 Picker("楼栋", selection: $buildingID) {
                     Text("请选择").tag("")
                     ForEach(area?.children ?? []) { Text($0.name).tag($0.id) }
-                }.disabled(area == nil).onChange(of: buildingID) { roomID = "" }
+                }
+                .disabled(area == nil)
+                .onChange(of: buildingID) { roomID = "" }
                 NavigationLink {
                     DirectorySearch(rooms: building?.children ?? [], selection: $roomID)
                 } label: {
@@ -86,17 +92,26 @@ struct DormSelector: View {
             } footer: {
                 Text("按微后勤目录选择本人宿舍的电表。带“卫”的条目对应单独的卫生间电表。")
             }
-            if let message = life.powerError { Notice(text: message, symbol: "exclamationmark.triangle") }
+            if let message = life.powerError { Notice(
+                text: message,
+                symbol: "exclamationmark.triangle"
+            ) }
             Button {
-                if let area, let building, let room { select(DormRoom(area: area, building: building, room: room)) }
+                if let area, let building, let room { select(DormRoom(
+                    area: area,
+                    building: building,
+                    room: room
+                )) }
             } label: {
                 HStack {
                     if life.powerBusy { ProgressView() }
                     Text(life.powerBusy ? "查询中…" : "查询并保存").bold()
                 }.frame(maxWidth: .infinity)
             }.disabled(room == nil || life.powerBusy)
-        }.disabled(life.powerBusy).scrollContentBackground(.hidden)
-            .campusFeedback(.selection, trigger: roomID)
+        }
+        .disabled(life.powerBusy)
+        .scrollContentBackground(.hidden)
+        .campusFeedback(.selection, trigger: roomID)
     }
 }
 
@@ -120,7 +135,8 @@ struct DirectorySearch: View {
             }
         }
         .searchable(text: $search, prompt: "输入房间号")
-        .navigationTitle("选择房间").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("选择房间")
+        .navigationBarTitleDisplayMode(.inline)
     }
 }
 
@@ -131,31 +147,55 @@ struct PowerHistory: View {
         VStack(alignment: .leading, spacing: 18) {
             Text("近 30 天用电").font(.headline)
             let total = readings.reduce(0) { $0 + $1.usage }
-            Text("共 \(readings.count) 条记录 · 合计 \(total, format: .number.precision(.fractionLength(2))) 度")
-                .font(.subheadline).foregroundStyle(Color.muted)
+            Text(
+                "共 \(readings.count) 条记录 · 合计 \(total, format: .number.precision(.fractionLength(2))) 度"
+            )
+            .font(.subheadline)
+            .foregroundStyle(Color.muted)
             Chart(readings) { entry in
                 BarMark(x: .value("日期", entry.date), y: .value("用电量（度）", entry.usage))
-                    .foregroundStyle(Color.cobalt.gradient).cornerRadius(3)
+                    .foregroundStyle(Color.cobalt.gradient)
+                    .cornerRadius(3)
             }
             .chartXAxis {
-                AxisMarks(values: Array(stride(from: 0, to: readings.count, by: max(1, readings.count / 4))).map { readings[$0].date }) { value in
+                AxisMarks(values: Array(stride(
+                    from: 0,
+                    to: readings.count,
+                    by: max(1, readings.count / 4)
+                )).map { readings[$0].date }) { value in
                     if let date = value.as(String.self) { AxisValueLabel(String(date.suffix(5))) }
                 }
             }
             .frame(height: 166)
             DisclosureGroup("逐日明细") {
                 ForEach(readings.reversed()) { entry in
-                    LabeledContent(entry.date, value: "\(entry.usage.formatted(.number.precision(.fractionLength(2)))) 度")
-                        .font(.subheadline.monospacedDigit()).padding(.top, 10)
+                    LabeledContent(
+                        entry.date,
+                        value: "\(entry.usage.formatted(.number.precision(.fractionLength(2)))) 度"
+                    )
+                    .font(.subheadline.monospacedDigit())
+                    .padding(.top, 10)
                 }
             }
-        }.foregroundStyle(Color.ink).padding(18).campusCard()
+        }
+        .foregroundStyle(Color.ink)
+        .padding(18)
+        .campusCard()
     }
 }
 
 #if DEBUG
-#Preview("电量") { NavigationStack { PowerView() }.exampleEnvironment() }
-#Preview("宿舍") { NavigationStack { DormSelector { _ in } }.exampleEnvironment() }
-#Preview("房间") { NavigationStack { DirectorySearch(rooms: DormDirectory.shared.areas.first?.children.first?.children ?? [], selection: .constant("")) } }
-#Preview("用电趋势") { PowerHistory(readings: (1...15).map { DailyElectricity(date: "12-\($0)", usage: Double($0 % 7) + 0.2) }).padding() }
+    #Preview("电量") { NavigationStack { PowerView() }.exampleEnvironment() }
+    #Preview("宿舍") { NavigationStack { DormSelector { _ in } }.exampleEnvironment() }
+    #Preview("房间") {
+        NavigationStack {
+            DirectorySearch(rooms: DormDirectory.shared.areas.first?.children.first?.children ?? [],
+                            selection: .constant(""))
+        }
+    }
+
+    #Preview("用电趋势") {
+        PowerHistory(readings: (1 ... 15)
+            .map { DailyElectricity(date: "12-\($0)", usage: Double($0 % 7) + 0.2) }).padding()
+    }
 #endif

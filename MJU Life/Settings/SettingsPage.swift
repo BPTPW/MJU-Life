@@ -30,7 +30,8 @@ struct SettingsPage: View {
                                 Text(schedule.term.label).font(.footnote)
                                 Image(systemName: "chevron.right").font(.caption.bold())
                             }
-                        }.disabled(academic.isExample || academic.busy)
+                        }
+                        .disabled(academic.isExample || academic.busy)
                         .foregroundStyle(Color.ink)
                     }
                     if !academic.isExample {
@@ -41,8 +42,11 @@ struct SettingsPage: View {
                             LabeledContent {
                                 if academic.busy { ProgressView() }
                                 else if let date = academic.schedule?.fetchedAt {
-                                    Text("\(CampusCalendar.shortDate(date)) \(CampusCalendar.clock(date))")
-                                        .monospacedDigit().font(.footnote)
+                                    Text(
+                                        "\(CampusCalendar.shortDate(date)) \(CampusCalendar.clock(date))"
+                                    )
+                                    .monospacedDigit()
+                                    .font(.footnote)
                                 }
                             } label: { Label("立即同步", systemImage: "arrow.triangle.2.circlepath") }
                         }.disabled(academic.busy || academic.needsLogin)
@@ -60,18 +64,21 @@ struct SettingsPage: View {
                 if live {
                     Toggle("提前安排下一项", isOn: $scheduleNext)
                     if !systemLiveEnabled {
-                        Link("在系统设置中允许实时活动", destination: URL(string: UIApplication.openSettingsURLString)!)
+                        Link(
+                            "在系统设置中允许实时活动",
+                            destination: URL(string: UIApplication.openSettingsURLString)!
+                        )
                     }
                     if let issue = navigation.liveIssue { Notice(text: issue) }
                 }
             } header: { Text("锁屏与灵动岛") }
-            footer: {
-                if live {
-                    Text(scheduleNext
-                         ? "在开始前 30 分钟显示一项，系统会在预定启动时提醒。考试优先，其次是课程和洗烘。"
-                         : "使用 App 时，显示进行中或 30 分钟内开始的一项活动。考试优先，其次是课程和洗烘。")
+                footer: {
+                    if live {
+                        Text(scheduleNext
+                            ? "在开始前 30 分钟显示一项，系统会在预定启动时提醒。考试优先，其次是课程和洗烘。"
+                            : "使用 App 时，显示进行中或 30 分钟内开始的一项活动。考试优先，其次是课程和洗烘。")
+                    }
                 }
-            }
             Section("使用偏好") {
                 Picker(selection: $appearance) {
                     Text("跟随系统").tag(0)
@@ -81,23 +88,30 @@ struct SettingsPage: View {
                 Toggle(isOn: $haptics) { Label("触感反馈", systemImage: "waveform") }
             }
             #if DEBUG
-            Section("调试") {
-                NavigationLink {
-                    DebugTimeSettings(date: navigation.appTime())
-                } label: {
-                    LabeledContent("模拟时间", value: navigation.isSimulatingTime ? "已启用" : "跟随系统")
+                Section("调试") {
+                    NavigationLink {
+                        DebugTimeSettings(date: navigation.appTime())
+                    } label: {
+                        LabeledContent("模拟时间", value: navigation.isSimulatingTime ? "已启用" : "跟随系统")
+                    }
+                    .accessibilityIdentifier("debugTimeSettings")
                 }
-                .accessibilityIdentifier("debugTimeSettings")
-            }
             #endif
             Section {
-                LabeledContent("闽江生活", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
+                LabeledContent(
+                    "闽江生活",
+                    value: Bundle.main
+                        .infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0"
+                )
                 Button("数据来源与开源许可") { showLicense = true }.foregroundStyle(Color.ink)
                 #if DEBUG
-                if !academic.isSignedIn {
-                    Button("体验示例数据") { academic.showExample(Examples.schedule()); navigation.tab = .activity }
-                        .disabled(academic.busy).accessibilityIdentifier("showExample")
-                }
+                    if !academic.isSignedIn {
+                        Button("体验示例数据") {
+                            academic.showExample(Examples.schedule()); navigation.tab = .activity
+                        }
+                        .disabled(academic.busy)
+                        .accessibilityIdentifier("showExample")
+                    }
                 #endif
             } footer: {
                 Text("独立开发的校园工具。课程与考试安排请以学校教务系统为准。")
@@ -108,16 +122,22 @@ struct SettingsPage: View {
                         if academic.isExample { Task { await academic.logout() } }
                         else { confirmLogout = true }
                     }
-                    .disabled(academic.busy).frame(maxWidth: .infinity)
+                    .disabled(academic.busy)
+                    .frame(maxWidth: .infinity)
                 }
             }
         }
-        .scrollContentBackground(.hidden).background(Color.canvas)
+        .scrollContentBackground(.hidden)
+        .background(Color.canvas)
         .navigationTitle("设置")
         .onAppear { systemLiveEnabled = ActivityAuthorizationInfo().areActivitiesEnabled }
         .campusFeedback(.selection, trigger: appearance)
         .campusFeedback(.error, trigger: failedSync)
-        .confirmationDialog("退出后将清除本机保存的学号、密码和教务数据。独立的生活服务设置会保留。", isPresented: $confirmLogout, titleVisibility: .visible) {
+        .confirmationDialog(
+            "退出后将清除本机保存的学号、密码和教务数据。独立的生活服务设置会保留。",
+            isPresented: $confirmLogout,
+            titleVisibility: .visible
+        ) {
             Button("退出登录", role: .destructive) { Task { await academic.logout() } }
         }
         .sheet(isPresented: $showLicense) {
@@ -125,14 +145,23 @@ struct SettingsPage: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
                         Text("课表和考试来自学校教务系统。余电由微后勤提供，洗烘状态由乐爽提供。")
-                        Link("Mju-tool · 校园目录", destination: URL(string: "https://github.com/Yun1uo-07/Mju-tool")!)
-                        if let url = Bundle.main.url(forResource: "CatalogLicense", withExtension: "txt"),
-                           let license = try? String(contentsOf: url, encoding: .utf8) {
+                        Link(
+                            "Mju-tool · 校园目录",
+                            destination: URL(string: "https://github.com/Yun1uo-07/Mju-tool")!
+                        )
+                        if let url = Bundle.main.url(
+                            forResource: "CatalogLicense",
+                            withExtension: "txt"
+                        ),
+                            let license = try? String(contentsOf: url, encoding: .utf8)
+                        {
                             Text(verbatim: license).font(.footnote).foregroundStyle(Color.muted)
                         }
                     }.padding(22)
-                }.navigationTitle("数据来源").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { Button("完成") { showLicense = false } }
+                }
+                .navigationTitle("数据来源")
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar { Button("完成") { showLicense = false } }
             }
         }
     }
@@ -155,10 +184,15 @@ struct StudentHeader: View {
             }
             VStack(alignment: .leading, spacing: 5) {
                 if let username = academic.username {
-                    Text(profile?.name.isEmpty == false ? profile!.name : "闽江大学学生").font(.title3.bold())
-                    Text(verbatim: username).font(.subheadline.monospacedDigit()).foregroundStyle(Color.muted)
-                    let line = [profile?.college, profile?.className ?? profile?.major].compactMap { $0 }
-                        .filter { !$0.isEmpty }.joined(separator: " · ")
+                    Text(profile?.name.isEmpty == false ? profile!.name : "闽江大学学生")
+                        .font(.title3.bold())
+                    Text(verbatim: username)
+                        .font(.subheadline.monospacedDigit())
+                        .foregroundStyle(Color.muted)
+                    let line = [profile?.college, profile?.className ?? profile?.major]
+                        .compactMap { $0 }
+                        .filter { !$0.isEmpty }
+                        .joined(separator: " · ")
                     if !line.isEmpty { Text(line).font(.footnote).foregroundStyle(Color.muted) }
                 } else {
                     Text("登录校园账号").font(.headline)
@@ -167,52 +201,64 @@ struct StudentHeader: View {
             }.frame(maxWidth: .infinity, alignment: .leading)
             if !academic.isSignedIn {
                 Button("登录") { navigation.destination = .login }
-                    .buttonStyle(.glassProminent).tint(.brand).disabled(academic.busy)
+                    .buttonStyle(.glassProminent)
+                    .tint(.brand)
+                    .disabled(academic.busy)
                     .accessibilityIdentifier("loginSettings")
             }
-        }.foregroundStyle(Color.ink).padding(18).campusCard()
+        }
+        .foregroundStyle(Color.ink)
+        .padding(18)
+        .campusCard()
     }
 }
 
 #if DEBUG
-private struct DebugTimeSettings: View {
-    @Environment(CampusNavigation.self) private var navigation
-    @Environment(LifeStore.self) private var life
-    @State var date: Date
+    private struct DebugTimeSettings: View {
+        @Environment(CampusNavigation.self) private var navigation
+        @Environment(LifeStore.self) private var life
+        @State var date: Date
 
-    var body: some View {
-        Form {
-            Section {
-                LabeledContent("时间来源", value: navigation.isSimulatingTime ? "模拟时间" : "系统时间")
-                TimelineView(.periodic(from: .now, by: 1)) { context in
-                    let now = navigation.appTime(at: context.date)
-                    LabeledContent("App 当前时间",
-                                   value: "\(CampusCalendar.dayLabel(now, year: true)) \(CampusCalendar.clock(now))")
+        var body: some View {
+            Form {
+                Section {
+                    LabeledContent("时间来源", value: navigation.isSimulatingTime ? "模拟时间" : "系统时间")
+                    TimelineView(.periodic(from: .now, by: 1)) { context in
+                        let now = navigation.appTime(at: context.date)
+                        LabeledContent("App 当前时间",
+                                       value: "\(CampusCalendar.dayLabel(now, year: true)) \(CampusCalendar.clock(now))")
+                    }
+                }
+                Section {
+                    DatePicker(
+                        "日期与时间",
+                        selection: $date,
+                        displayedComponents: [.date, .hourAndMinute]
+                    )
+                    Button("应用模拟时间") {
+                        let selected = CampusCalendar.calendar
+                            .dateInterval(of: .minute, for: date)?
+                            .start ?? date
+                        life.beginTimeSimulation()
+                        navigation.setSimulatedTime(selected)
+                    }
+                    .accessibilityIdentifier("applyDebugTime")
+                    Button("恢复系统时间") {
+                        navigation.restoreSystemTime()
+                        life.endTimeSimulation(now: navigation.now)
+                        date = navigation.now
+                    }
+                    .disabled(!navigation.isSimulatingTime)
+                    .accessibilityIdentifier("restoreSystemTime")
+                } footer: {
+                    Text("模拟时间从选定的北京时间继续走，并用于锁屏和灵动岛的实时活动。模拟计时不会发送到点通知。重启 App 会恢复系统时间。")
                 }
             }
-            Section {
-                DatePicker("日期与时间", selection: $date, displayedComponents: [.date, .hourAndMinute])
-                Button("应用模拟时间") {
-                    let selected = CampusCalendar.calendar.dateInterval(of: .minute, for: date)?.start ?? date
-                    life.beginTimeSimulation()
-                    navigation.setSimulatedTime(selected)
-                }
-                .accessibilityIdentifier("applyDebugTime")
-                Button("恢复系统时间") {
-                    navigation.restoreSystemTime()
-                    life.endTimeSimulation(now: navigation.now)
-                    date = navigation.now
-                }
-                .disabled(!navigation.isSimulatingTime)
-                .accessibilityIdentifier("restoreSystemTime")
-            } footer: {
-                Text("模拟时间从选定的北京时间继续走，并用于锁屏和灵动岛的实时活动。模拟计时不会发送到点通知。重启 App 会恢复系统时间。")
-            }
+            .navigationTitle("模拟时间")
+            .navigationBarTitleDisplayMode(.inline)
         }
-        .navigationTitle("模拟时间").navigationBarTitleDisplayMode(.inline)
     }
-}
 
-#Preview { NavigationStack { SettingsPage() }.exampleEnvironment() }
-#Preview("学生资料") { StudentHeader().exampleEnvironment().padding() }
+    #Preview { NavigationStack { SettingsPage() }.exampleEnvironment() }
+    #Preview("学生资料") { StudentHeader().exampleEnvironment().padding() }
 #endif

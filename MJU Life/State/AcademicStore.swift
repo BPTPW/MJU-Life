@@ -59,7 +59,13 @@ final class AcademicStore {
         let attempt = loginClient ?? AcademicClient()
         let term = name == username && !isExample ? schedule?.term : nil
         loginClient = attempt
-        return await load(client: attempt, credentials: credentials, isLogin: true, term: term, code: code)
+        return await load(
+            client: attempt,
+            credentials: credentials,
+            isLogin: true,
+            term: term,
+            code: code
+        )
     }
 
     func resetLogin() {
@@ -93,7 +99,8 @@ final class AcademicStore {
     }
 
     private func load(client: AcademicClient, credentials: Credentials, isLogin: Bool,
-                      term: Term?, code: String) async -> Bool {
+                      term: Term?, code: String) async -> Bool
+    {
         busy = true
         message = nil
         defer { busy = false }
@@ -119,7 +126,9 @@ final class AcademicStore {
             needsLogin = true
             message = challenge.localizedDescription
         } catch {
-            if let issue = error as? CampusError, [.verification, .rejected, .expired].contains(issue) {
+            if let issue = error as? CampusError,
+               [.verification, .rejected, .expired].contains(issue)
+            {
                 needsLogin = true
                 captcha = nil
                 loginClient = nil
@@ -160,18 +169,18 @@ final class AcademicStore {
     }
 
     #if DEBUG
-    func useGuestTestState() {
-        restored = true
-    }
+        func useGuestTestState() {
+            restored = true
+        }
 
-    func showExample(_ value: AcademicSchedule) {
-        guard !busy, !isSignedIn || isExample else { return }
-        username = "2026000000"
-        archive = StudentArchive(result: SyncResult(schedule: value, options: nil))
-        restored = true
-        isExample = true
-        message = nil
-        needsLogin = false
-    }
+        func showExample(_ value: AcademicSchedule) {
+            guard !busy, !isSignedIn || isExample else { return }
+            username = "2026000000"
+            archive = StudentArchive(result: SyncResult(schedule: value, options: nil))
+            restored = true
+            isExample = true
+            message = nil
+            needsLogin = false
+        }
     #endif
 }

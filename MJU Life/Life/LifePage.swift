@@ -8,17 +8,30 @@ struct LifePage: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
                 PageTitle(title: "生活", subtitle: "宿舍与校园服务")
-                Button { navigation.destination = .power } label: { PowerSummary(reading: life.power) }
-                    .buttonStyle(.plain).accessibilityIdentifier("powerEntry")
+                Button { navigation.destination = .power } label: {
+                    PowerSummary(reading: life.power)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("powerEntry")
                 VStack(alignment: .leading, spacing: 12) {
                     Text("洗衣与烘干").font(.title3.bold())
                     VStack(spacing: 0) {
-                        ServiceRow(title: "洗烘计时", description: "手动计时，到点提醒", symbol: "timer", color: .mint) {
+                        ServiceRow(
+                            title: "洗烘计时",
+                            description: "手动计时，到点提醒",
+                            symbol: "timer",
+                            color: .mint
+                        ) {
                             navigation.destination = .timer
                         }
                         Divider().padding(.leading, 74)
-                        ServiceRow(title: "乐爽设备", description: life.selectedMachine.isEmpty ? "按楼层或设备号查询" : "上次查询 · \(life.selectedMachine)",
-                                   symbol: "washer.fill", color: .blue) { navigation.destination = .washer }
+                        ServiceRow(title: "乐爽设备",
+                                   description: life.selectedMachine
+                                       .isEmpty ? "按楼层或设备号查询" : "上次查询 · \(life.selectedMachine)",
+                                   symbol: "washer.fill", color: .blue)
+                        {
+                            navigation.destination = .washer
+                        }
                     }.campusCard()
                     ForEach(life.runs.filter { $0.interval.end > navigation.now }) { run in
                         Button { navigation.destination = .run(run) } label: {
@@ -26,17 +39,26 @@ struct LifePage: View {
                                 Image(systemName: run.kind.symbol)
                                 Text(run.label.isEmpty ? run.kind.rawValue : run.label).lineLimit(1)
                                 Spacer()
-                                CountdownText(to: run.interval.end).font(.headline.monospacedDigit())
-                            }.padding(16).foregroundStyle(Swatch.mint.ink)
-                                .background(Swatch.mint.fill, in: .rect(cornerRadius: 18))
+                                CountdownText(to: run.interval.end)
+                                    .font(.headline.monospacedDigit())
+                            }
+                            .padding(16)
+                            .foregroundStyle(Swatch.mint.ink)
+                            .background(Swatch.mint.fill, in: .rect(cornerRadius: 18))
                         }.buttonStyle(.plain)
                     }
                 }
-                if let error = life.powerError { Notice(text: error, symbol: "exclamationmark.triangle") }
+                if let error = life.powerError { Notice(
+                    text: error,
+                    symbol: "exclamationmark.triangle"
+                ) }
             }
-            .padding(.horizontal, 19).padding(.top, 15).padding(.bottom, 32)
+            .padding(.horizontal, 19)
+            .padding(.top, 15)
+            .padding(.bottom, 32)
         }
-        .background(Color.canvas).foregroundStyle(Color.ink)
+        .background(Color.canvas)
+        .foregroundStyle(Color.ink)
         .toolbar(.hidden, for: .navigationBar)
         .refreshable {
             if let room = life.power?.room { await life.loadPower(room) }
@@ -61,13 +83,16 @@ struct PowerSummary: View {
             if let reading {
                 HStack(alignment: .firstTextBaseline, spacing: 5) {
                     Text(reading.remaining, format: .number.precision(.fractionLength(2)))
-                        .font(.system(size: 40, weight: .bold, design: .rounded)).monospacedDigit()
+                        .font(.system(size: 40, weight: .bold, design: .rounded))
+                        .monospacedDigit()
                         .contentTransition(.numericText(value: reading.remaining))
                         .animation(.campus(reduceMotion), value: reading.remaining)
                     Text("度").font(.subheadline.bold())
                     Spacer()
-                    Text("\(CampusCalendar.shortDate(reading.date)) \(CampusCalendar.clock(reading.date)) 更新")
-                        .font(.caption)
+                    Text(
+                        "\(CampusCalendar.shortDate(reading.date)) \(CampusCalendar.clock(reading.date)) 更新"
+                    )
+                    .font(.caption)
                 }
             } else {
                 VStack(alignment: .leading, spacing: 6) {
@@ -75,7 +100,10 @@ struct PowerSummary: View {
                     Text("查询剩余电量和近 30 天用电记录").font(.subheadline)
                 }
             }
-        }.padding(20).foregroundStyle(Swatch.amber.ink).campusCard(Swatch.amber.fill)
+        }
+        .padding(20)
+        .foregroundStyle(Swatch.amber.ink)
+        .campusCard(Swatch.amber.fill)
     }
 }
 
@@ -95,15 +123,22 @@ struct ServiceRow: View {
                     Text(description).font(.footnote).foregroundStyle(Color.muted)
                 }
                 Spacer(minLength: 4)
-                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Color.muted)
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(Color.muted)
             }
-            .padding(16).contentShape(.rect)
-        }.buttonStyle(.plain).accessibilityIdentifier("service-\(title)")
+            .padding(16)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("service-\(title)")
     }
 }
 
 #if DEBUG
-#Preview("生活") { NavigationStack { LifePage() }.exampleEnvironment() }
-#Preview("电量概览") { PowerSummary(reading: nil).padding() }
-#Preview("服务") { ServiceRow(title: "乐爽设备", description: "按楼层查询", symbol: "washer", color: .mint) {} }
+    #Preview("生活") { NavigationStack { LifePage() }.exampleEnvironment() }
+    #Preview("电量概览") { PowerSummary(reading: nil).padding() }
+    #Preview("服务") {
+        ServiceRow(title: "乐爽设备", description: "按楼层查询", symbol: "washer", color: .mint) {}
+    }
 #endif

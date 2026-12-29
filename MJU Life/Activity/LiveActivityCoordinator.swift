@@ -12,30 +12,38 @@ nonisolated struct LivePlan: Equatable, Sendable {
             return LivePlan(event: selected, now: now)
         }
         guard allowScheduling,
-              let first = events.map(\.interval.start).filter({ $0 > now }).min() else { return nil }
+              let first = events.map(\.interval.start).filter({ $0 > now }).min()
+        else { return nil }
         let date = first.addingTimeInterval(-ActivityPlanner.lead)
         guard date > now, let next = ActivityPlanner.live(events, now: date) else { return nil }
         return LivePlan(event: next, now: now, scheduled: date)
     }
 
     private init(event: CampusEvent, now: Date, scheduled: Date? = nil) {
-        state = State(title: String(event.title.prefix(80)), category: event.category, symbol: event.symbol,
-                      location: String(event.location.prefix(60)), start: event.interval.start, end: event.interval.end)
+        state = State(
+            title: String(event.title.prefix(80)),
+            category: event.category,
+            symbol: event.symbol,
+            location: String(event.location.prefix(60)),
+            start: event.interval.start,
+            end: event.interval.end
+        )
         self.scheduled = scheduled
         stale = event.interval.start > now ? event.interval.start : event.interval.end
     }
 
     #if DEBUG
-    func forSimulatedClock(offset: TimeInterval) -> LivePlan {
-        // ActivityKit and the widget's timer views use system dates.
-        var plan = self
-        plan.state = State(title: state.title, category: state.category, symbol: state.symbol,
-                           location: state.location, start: state.start.addingTimeInterval(-offset),
-                           end: state.end.addingTimeInterval(-offset), simulatedOffset: offset)
-        plan.scheduled = scheduled?.addingTimeInterval(-offset)
-        plan.stale = stale.addingTimeInterval(-offset)
-        return plan
-    }
+        func forSimulatedClock(offset: TimeInterval) -> LivePlan {
+            // ActivityKit and the widget's timer views use system dates.
+            var plan = self
+            plan.state = State(title: state.title, category: state.category, symbol: state.symbol,
+                               location: state.location,
+                               start: state.start.addingTimeInterval(-offset),
+                               end: state.end.addingTimeInterval(-offset), simulatedOffset: offset)
+            plan.scheduled = scheduled?.addingTimeInterval(-offset)
+            plan.stale = stale.addingTimeInterval(-offset)
+            return plan
+        }
     #endif
 }
 
@@ -45,26 +53,28 @@ final class LiveActivityCoordinator {
     private var revision = 0
 
     #if DEBUG
-    private var backgroundTask = UIBackgroundTaskIdentifier.invalid
+        private var backgroundTask = UIBackgroundTaskIdentifier.invalid
 
-    func allowSimulatedBackgroundUpdates(_ allowed: Bool) {
-        if allowed {
-            guard backgroundTask == .invalid else { return }
-            backgroundTask = UIApplication.shared.beginBackgroundTask(withName: "Simulated Live Activity") { [weak self] in
-                self?.allowSimulatedBackgroundUpdates(false)
+        func allowSimulatedBackgroundUpdates(_ allowed: Bool) {
+            if allowed {
+                guard backgroundTask == .invalid else { return }
+                backgroundTask = UIApplication.shared
+                    .beginBackgroundTask(withName: "Simulated Live Activity") { [weak self] in
+                        self?.allowSimulatedBackgroundUpdates(false)
+                    }
+            } else if backgroundTask != .invalid {
+                UIApplication.shared.endBackgroundTask(backgroundTask)
+                backgroundTask = .invalid
             }
-        } else if backgroundTask != .invalid {
-            UIApplication.shared.endBackgroundTask(backgroundTask)
-            backgroundTask = .invalid
         }
-    }
     #endif
 
     /// Serialize replacements so a delayed dismissal cannot resurrect a previous event.
     func apply(_ plan: LivePlan?, canStart: Bool) async -> String? {
         revision += 1
         let request = revision
-        let existing = Live.activities.filter { $0.activityState != .dismissed && $0.activityState != .ended }
+        let existing = Live.activities
+            .filter { $0.activityState != .dismissed && $0.activityState != .ended }
         guard let plan, ActivityAuthorizationInfo().areActivitiesEnabled else {
             for activity in existing {
                 guard revision == request else { return nil }
@@ -76,9 +86,9 @@ final class LiveActivityCoordinator {
         let content = ActivityContent(state: plan.state, staleDate: plan.stale, relevanceScore: 1)
         let keep = existing.first { activity in
             #if DEBUG
-            if plan.state.simulatedOffset != nil && activity.activityState == .pending {
-                return activity.content.state == plan.state
-            }
+                if plan.state.simulatedOffset != nil, activity.activityState == .pending {
+                    return activity.content.state == plan.state
+                }
             #endif
             if plan.scheduled != nil {
                 return activity.activityState == .pending && activity.content.state == plan.state
@@ -99,9 +109,18 @@ final class LiveActivityCoordinator {
         guard canStart else { return nil }
         do {
             if let date = plan.scheduled, date > Date() {
-                let alert = AlertConfiguration(title: "校园活动即将开始", body: "请查看接下来的安排。", sound: .default)
-                _ = try Live.request(attributes: CampusActivityAttributes(), content: content, style: .standard,
-                                     alertConfiguration: alert, start: date)
+                let alert = AlertConfiguration(
+                    title: "校园活动即将开始",
+                    body: "请查看接下来的安排。",
+                    sound: .default
+                )
+                _ = try Live.request(
+                    attributes: CampusActivityAttributes(),
+                    content: content,
+                    style: .standard,
+                    alertConfiguration: alert,
+                    start: date
+                )
             } else if plan.state.end > Date() {
                 _ = try Live.request(attributes: CampusActivityAttributes(), content: content)
             }
@@ -129,19 +148,24 @@ struct LiveActivitySync: ViewModifier {
 
     func body(content: Content) -> some View {
         let now = navigation.now
-        let events = ActivityPlanner.events(schedule: academic.schedule, laundry: life.runs, now: now)
-        var plan = enabled ? LivePlan.make(events: events, now: now, allowScheduling: scheduleNext) : nil
+        let events = ActivityPlanner.events(
+            schedule: academic.schedule,
+            laundry: life.runs,
+            now: now
+        )
+        var plan = enabled ? LivePlan
+            .make(events: events, now: now, allowScheduling: scheduleNext) : nil
         let foreground = phase == .active
         var canSync = foreground
         #if DEBUG
-        let skip = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" ||
-            ProcessInfo.processInfo.arguments.contains("--ui-test")
-        if let offset = navigation.simulatedOffset {
-            plan = plan?.forSimulatedClock(offset: offset)
-            canSync = true
-        }
-        canSync = canSync && !skip
-        let needsBackgroundTime = !skip && enabled && navigation.isSimulatingTime && !foreground
+            let skip = ProcessInfo.processInfo.environment["XCODE_RUNNING_FOR_PREVIEWS"] == "1" ||
+                ProcessInfo.processInfo.arguments.contains("--ui-test")
+            if let offset = navigation.simulatedOffset {
+                plan = plan?.forSimulatedClock(offset: offset)
+                canSync = true
+            }
+            canSync = canSync && !skip
+            let needsBackgroundTime = !skip && enabled && navigation.isSimulatingTime && !foreground
         #endif
         let input = Input(ready: academic.restored && canSync, canStart: foreground, plan: plan)
         return content
@@ -151,15 +175,15 @@ struct LiveActivitySync: ViewModifier {
                 guard !Task.isCancelled else { return }
                 navigation.liveIssue = message
             }
-            #if DEBUG
+        #if DEBUG
             .onChange(of: needsBackgroundTime, initial: true) { _, allowed in
                 coordinator.allowSimulatedBackgroundUpdates(allowed)
             }
             .onDisappear { coordinator.allowSimulatedBackgroundUpdates(false) }
-            #endif
+        #endif
     }
 }
 
 #if DEBUG
-#Preview("实时活动来源") { ActivityPage().modifier(LiveActivitySync()).exampleEnvironment() }
+    #Preview("实时活动来源") { ActivityPage().modifier(LiveActivitySync()).exampleEnvironment() }
 #endif

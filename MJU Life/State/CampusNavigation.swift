@@ -13,9 +13,9 @@ enum Destination: Identifiable {
         case .timer: "timer"
         case .power: "power"
         case .washer: "washer"
-        case .courses(let rows): "courses" + rows.map(\.id).joined()
-        case .exam(let exam): "exam" + exam.id
-        case .run(let run): "run" + run.id.uuidString
+        case let .courses(rows): "courses" + rows.map(\.id).joined()
+        case let .exam(exam): "exam" + exam.id
+        case let .run(run): "run" + run.id.uuidString
         }
     }
 }
@@ -28,40 +28,40 @@ final class CampusNavigation {
     var liveIssue: String?
 
     #if DEBUG
-    private(set) var simulatedOffset: TimeInterval?
+        private(set) var simulatedOffset: TimeInterval?
 
-    func setSimulatedTime(_ date: Date, systemNow: Date = .now) {
-        simulatedOffset = date.timeIntervalSince(systemNow)
-        now = date
-    }
+        func setSimulatedTime(_ date: Date, systemNow: Date = .now) {
+            simulatedOffset = date.timeIntervalSince(systemNow)
+            now = date
+        }
 
-    func restoreSystemTime(systemNow: Date = .now) {
-        simulatedOffset = nil
-        now = systemNow
-    }
+        func restoreSystemTime(systemNow: Date = .now) {
+            simulatedOffset = nil
+            now = systemNow
+        }
     #endif
 
     var isSimulatingTime: Bool {
         #if DEBUG
-        simulatedOffset != nil
+            simulatedOffset != nil
         #else
-        false
+            false
         #endif
     }
 
     func appTime(at systemTime: Date = .now) -> Date {
         #if DEBUG
-        systemTime.addingTimeInterval(simulatedOffset ?? 0)
+            systemTime.addingTimeInterval(simulatedOffset ?? 0)
         #else
-        systemTime
+            systemTime
         #endif
     }
 
     func systemTime(for appTime: Date) -> Date {
         #if DEBUG
-        appTime.addingTimeInterval(-(simulatedOffset ?? 0))
+            appTime.addingTimeInterval(-(simulatedOffset ?? 0))
         #else
-        appTime
+            appTime
         #endif
     }
 
@@ -73,9 +73,9 @@ final class CampusNavigation {
 
     func show(_ event: CampusEvent) {
         switch event.source {
-        case .exam(let exam): destination = .exam(exam)
-        case .lesson(let course): destination = .courses([course])
-        case .laundry(let run): destination = .run(run)
+        case let .exam(exam): destination = .exam(exam)
+        case let .lesson(course): destination = .courses([course])
+        case let .laundry(run): destination = .run(run)
         }
     }
 }

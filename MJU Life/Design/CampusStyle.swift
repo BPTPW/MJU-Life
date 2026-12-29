@@ -51,7 +51,10 @@ extension AcademicSchedule {
 extension View {
     func campusCard(_ color: Color = .paper, radius: CGFloat = 22) -> some View {
         background(color, in: RoundedRectangle(cornerRadius: radius, style: .continuous))
-            .overlay { RoundedRectangle(cornerRadius: radius, style: .continuous).strokeBorder(Color.ink.opacity(0.055)) }
+            .overlay {
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(Color.ink.opacity(0.055))
+            }
             .shadow(color: .black.opacity(0.035), radius: 7, y: 3)
     }
 
@@ -82,7 +85,10 @@ struct PageTitle: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title).font(.largeTitle.bold()).foregroundStyle(Color.ink).accessibilityAddTraits(.isHeader)
+            Text(title)
+                .font(.largeTitle.bold())
+                .foregroundStyle(Color.ink)
+                .accessibilityAddTraits(.isHeader)
             if let subtitle { Text(subtitle).foregroundStyle(Color.muted).font(.subheadline) }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -110,7 +116,7 @@ struct Notice: View {
 
     var body: some View {
         Label { Text(text).fixedSize(horizontal: false, vertical: true) }
-        icon: { Image(systemName: symbol) }
+            icon: { Image(systemName: symbol) }
             .font(.footnote)
             .foregroundStyle(Color.muted)
             .frame(maxWidth: .infinity, alignment: .leading)

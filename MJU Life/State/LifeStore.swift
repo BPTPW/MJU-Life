@@ -16,16 +16,16 @@ final class LifeStore {
     private var archive = Archive()
     private let ephemeral: Bool
     #if DEBUG
-    private var simulatedRuns: [LaundryRun]?
+        private var simulatedRuns: [LaundryRun]?
 
-    func beginTimeSimulation() {
-        if simulatedRuns == nil { simulatedRuns = archive.runs }
-    }
+        func beginTimeSimulation() {
+            if simulatedRuns == nil { simulatedRuns = archive.runs }
+        }
 
-    func endTimeSimulation(now: Date) {
-        simulatedRuns = nil
-        removeExpired(now: now)
-    }
+        func endTimeSimulation(now: Date) {
+            simulatedRuns = nil
+            removeExpired(now: now)
+        }
     #endif
 
     private(set) var powerBusy = false
@@ -39,13 +39,18 @@ final class LifeStore {
     var power: PowerReading? { archive.power }
     var runs: [LaundryRun] {
         #if DEBUG
-        if let simulatedRuns { return simulatedRuns }
+            if let simulatedRuns { return simulatedRuns }
         #endif
         return archive.runs
     }
+
     var selectedMachine: String { archive.selectedMachine }
 
-    init(services: CampusServices = CampusServices(), vault: KeychainStore = .shared, ephemeral: Bool = false) {
+    init(
+        services: CampusServices = CampusServices(),
+        vault: KeychainStore = .shared,
+        ephemeral: Bool = false
+    ) {
         self.services = services
         self.vault = vault
         self.ephemeral = ephemeral
@@ -101,7 +106,7 @@ final class LifeStore {
             }
             let value = try await services.laundry(serial: serial, token: secret)
             try Task.checkCancellation()
-            if !token.isEmpty && !ephemeral { try await vault.save(Data(secret.utf8), for: .laundry) }
+            if !token.isEmpty, !ephemeral { try await vault.save(Data(secret.utf8), for: .laundry) }
             hasToken = true
             status = value
             archive.selectedMachine = serial
@@ -123,16 +128,18 @@ final class LifeStore {
     @discardableResult
     func start(_ run: LaundryRun, now: Date = .now) -> Bool {
         guard run.interval.end > now, run.interval.duration > 0 else { return false }
-        if let serial = run.machine, runs.contains(where: { $0.machine == serial && $0.interval.end > now }) {
+        if let serial = run.machine,
+           runs.contains(where: { $0.machine == serial && $0.interval.end > now })
+        {
             washerError = "该设备已在计时，可到「活动」中查看。"
             return false
         }
         let ordered = (runs + [run]).sorted { $0.interval.end < $1.interval.end }
         #if DEBUG
-        if simulatedRuns != nil {
-            simulatedRuns = ordered
-            return true
-        }
+            if simulatedRuns != nil {
+                simulatedRuns = ordered
+                return true
+            }
         #endif
         archive.runs = ordered
         persist()
@@ -141,10 +148,10 @@ final class LifeStore {
 
     func stop(_ run: LaundryRun) {
         #if DEBUG
-        if simulatedRuns != nil {
-            simulatedRuns?.removeAll { $0.id == run.id }
-            return
-        }
+            if simulatedRuns != nil {
+                simulatedRuns?.removeAll { $0.id == run.id }
+                return
+            }
         #endif
         archive.runs.removeAll { $0.id == run.id }
         if !ephemeral {
@@ -157,7 +164,7 @@ final class LifeStore {
 
     func removeExpired(now: Date) {
         #if DEBUG
-        if simulatedRuns != nil { return }
+            if simulatedRuns != nil { return }
         #endif
         if runs.contains(where: { $0.interval.end <= now }) {
             archive.runs.removeAll { $0.interval.end <= now }
@@ -167,7 +174,7 @@ final class LifeStore {
 
     func remind(_ run: LaundryRun) async {
         #if DEBUG
-        if simulatedRuns != nil { return }
+            if simulatedRuns != nil { return }
         #endif
         guard !ephemeral else { return }
         let center = UNUserNotificationCenter.current()
@@ -182,8 +189,15 @@ final class LifeStore {
             content.title = run.kind.rawValue + "计时结束"
             content.body = run.label.isEmpty ? "记得及时收取衣物。" : "\(run.label) · 记得及时收取衣物。"
             content.sound = .default
-            let trigger = UNTimeIntervalNotificationTrigger(timeInterval: max(1, remaining), repeats: false)
-            try await center.add(UNNotificationRequest(identifier: run.id.uuidString, content: content, trigger: trigger))
+            let trigger = UNTimeIntervalNotificationTrigger(
+                timeInterval: max(1, remaining),
+                repeats: false
+            )
+            try await center.add(UNNotificationRequest(
+                identifier: run.id.uuidString,
+                content: content,
+                trigger: trigger
+            ))
         } catch { notice = "计时已开始，但未能设置结束提醒。" }
     }
 }

@@ -53,7 +53,8 @@ nonisolated struct CampusServices: Sendable {
         guard let url = request.url, url.scheme == "https" else { throw CampusError.unsafeAddress }
         let response = try await transport.send(request)
         guard CampusHTTP.sameOrigin(response.url, url) else { throw CampusError.unsafeAddress }
-        guard (200...299).contains(response.status) else { throw CampusError.unavailable(response.status) }
+        guard (200 ... 299).contains(response.status)
+        else { throw CampusError.unavailable(response.status) }
         return response.body
     }
 
@@ -61,9 +62,13 @@ nonisolated struct CampusServices: Sendable {
         let endpoint = URL(string: "https://www.weihouqin.cn/agent/app/index.php")!
         let url = CampusHTTP.url(endpoint, query: [
             ("i", "191"), ("c", "entry"), ("op", history ? "getelecday" : "getelec"),
-            ("do", "rechargeelec"), ("m", "maihu_yktservice")
+            ("do", "rechargeelec"), ("m", "maihu_yktservice"),
         ])
-        return CampusHTTP.request(url, body: [room.areaID, room.buildingID, room.roomID].map { ("room_id[]", $0) }, ajax: true)
+        return CampusHTTP.request(
+            url,
+            body: [room.areaID, room.buildingID, room.roomID].map { ("room_id[]", $0) },
+            ajax: true
+        )
     }
 
     func power(for room: DormRoom) async throws -> PowerReading {
@@ -79,7 +84,8 @@ nonisolated struct CampusServices: Sendable {
         let result = try CampusHTTP.json(data)
         guard (result.flag("sucess") ?? result.flag("success")) == true,
               let raw = result.text("elec").captures(#"(-?\d+(?:\.\d+)?)"#)?.first,
-              let value = Double(raw), value.isFinite else {
+              let value = Double(raw), value.isFinite
+        else {
             throw CampusError.malformed("未查到该电表的余量，请核对楼栋和房间。")
         }
         return value
@@ -92,7 +98,8 @@ nonisolated struct CampusServices: Sendable {
         }
         let records: [DailyElectricity] = list.compactMap {
             let day = $0.text("elecdate")
-            guard !day.isEmpty, let usage = Double($0.text("useelec")), usage.isFinite else { return nil }
+            guard !day.isEmpty, let usage = Double($0.text("useelec")),
+                  usage.isFinite else { return nil }
             return DailyElectricity(date: day, usage: usage)
         }
         return Array(AcademicDecoder.unique(records).sorted { $0.date < $1.date }.suffix(30))

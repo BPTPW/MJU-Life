@@ -9,16 +9,16 @@ struct MJU_LifeApp: App {
     init() {
         let academic = AcademicStore()
         #if DEBUG
-        let demo = ProcessInfo.processInfo.arguments.contains("--mju-example")
-        let testing = ProcessInfo.processInfo.arguments.contains("--ui-test")
-        let life = LifeStore(ephemeral: demo || testing)
-        if testing { academic.useGuestTestState() }
-        if demo {
-            academic.showExample(Examples.schedule())
-            life.start(Examples.run)
-        }
+            let demo = ProcessInfo.processInfo.arguments.contains("--mju-example")
+            let testing = ProcessInfo.processInfo.arguments.contains("--ui-test")
+            let life = LifeStore(ephemeral: demo || testing)
+            if testing { academic.useGuestTestState() }
+            if demo {
+                academic.showExample(Examples.schedule())
+                life.start(Examples.run)
+            }
         #else
-        let life = LifeStore()
+            let life = LifeStore()
         #endif
         _academic = State(initialValue: academic)
         _life = State(initialValue: life)

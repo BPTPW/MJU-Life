@@ -1,7 +1,8 @@
 import Foundation
 import Security
 
-/// Single-device, non-synchronizing keychain items. Neither account numbers nor tokens are lookup keys.
+/// Single-device, non-synchronizing keychain items. Neither account numbers nor tokens are lookup
+/// keys.
 actor KeychainStore {
     enum Item: String, Sendable { case identity, laundry }
 
@@ -26,7 +27,8 @@ actor KeychainStore {
         var result: CFTypeRef?
         let status = SecItemCopyMatching(lookup as CFDictionary, &result)
         if status == errSecItemNotFound { return nil }
-        guard status == errSecSuccess, let data = result as? Data else { throw CampusError.localStorage }
+        guard status == errSecSuccess,
+              let data = result as? Data else { throw CampusError.localStorage }
         return data
     }
 
@@ -34,7 +36,7 @@ actor KeychainStore {
         let lookup = query(item)
         let values: [String: Any] = [
             kSecValueData as String: data,
-            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly
+            kSecAttrAccessible as String: kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
         ]
         var status = SecItemUpdate(lookup as CFDictionary, values as CFDictionary)
         if status == errSecItemNotFound {
@@ -45,14 +47,21 @@ actor KeychainStore {
 
     func remove(_ item: Item) throws {
         let status = SecItemDelete(query(item) as CFDictionary)
-        guard status == errSecSuccess || status == errSecItemNotFound else { throw CampusError.localStorage }
+        guard status == errSecSuccess || status == errSecItemNotFound
+        else { throw CampusError.localStorage }
     }
 }
 
 nonisolated struct ProtectedFile<Value: Codable & Sendable>: Sendable {
     let url: URL
 
-    init(name: String, directory: URL = URL.applicationSupportDirectory.appending(path: "Campus", directoryHint: .isDirectory)) {
+    init(
+        name: String,
+        directory: URL = URL.applicationSupportDirectory.appending(
+            path: "Campus",
+            directoryHint: .isDirectory
+        )
+    ) {
         url = directory.appending(path: name)
     }
 
@@ -72,6 +81,7 @@ nonisolated struct ProtectedFile<Value: Codable & Sendable>: Sendable {
     }
 
     func remove() throws {
-        if FileManager.default.fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
+        if FileManager.default
+            .fileExists(atPath: url.path) { try FileManager.default.removeItem(at: url) }
     }
 }

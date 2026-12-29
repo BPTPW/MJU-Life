@@ -28,11 +28,12 @@ struct StudyPage: View {
                 }
             }
         }
-        .foregroundStyle(Color.ink).background(Color.canvas)
+        .foregroundStyle(Color.ink)
+        .background(Color.canvas)
         .toolbar(.hidden, for: .navigationBar)
         .onChange(of: academic.schedule?.term) { courseWeek = nil; examWeek = nil }
         #if DEBUG
-        .onChange(of: navigation.simulatedOffset) { courseWeek = nil; examWeek = nil }
+            .onChange(of: navigation.simulatedOffset) { courseWeek = nil; examWeek = nil }
         #endif
     }
 
@@ -51,7 +52,9 @@ struct StudyPage: View {
                 }
             }
         }
-        .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 8)
+        .padding(.horizontal, 12)
+        .padding(.top, 14)
+        .padding(.bottom, 8)
     }
 
     private func headerControls(_ schedule: AcademicSchedule?) -> some View {
@@ -70,7 +73,9 @@ struct StudyPage: View {
         let current = schedule.term.week(of: navigation.now)
         let range = schedule.weekRange
         let courseStart = range.contains(current) ? current : 1
-        let examStart = schedule.nextExam(at: navigation.now)?.interval.map { schedule.term.week(of: $0.start) }
+        let examStart = schedule.nextExam(at: navigation.now)?
+            .interval
+            .map { schedule.term.week(of: $0.start) }
             ?? schedule.examWeeks.max() ?? courseStart
         let fallback = exams ? examStart : courseStart
         return Binding(get: {
@@ -90,8 +95,10 @@ struct StudyPage: View {
             LazyVStack(spacing: 6, pinnedViews: [.sectionHeaders]) {
                 if academic.isExample || academic.message != nil {
                     Text(academic.isExample ? "示例数据" : "同步未完成 · 当前为离线数据")
-                        .font(.caption.weight(.medium)).foregroundStyle(Color.muted)
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(Color.muted)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.horizontal, 12)
                 }
                 if exams {
                     VStack(alignment: .trailing, spacing: 8) {
@@ -104,7 +111,9 @@ struct StudyPage: View {
                     .padding(.horizontal, 10)
                 }
                 if exams && !weekMode {
-                    ExamList(schedule: schedule, now: now).padding(.horizontal, 10).transition(.opacity)
+                    ExamList(schedule: schedule, now: now)
+                        .padding(.horizontal, 10)
+                        .transition(.opacity)
                 } else {
                     Section {
                         Group {
@@ -117,15 +126,23 @@ struct StudyPage: View {
                         .id("\(week)-\(exams)")
                         .transition(.opacity)
                     } header: {
-                        WeekHeader(days: schedule.term.days(in: week), now: now, onSelectDay: exams ? nil : { day in
-                            let rows = schedule.meetings(week: week, weekday: day)
-                            if !rows.isEmpty { navigation.destination = .courses(rows) }
-                        })
+                        WeekHeader(
+                            days: schedule.term.days(in: week),
+                            now: now,
+                            onSelectDay: exams ? nil : { day in
+                                let rows = schedule.meetings(week: week, weekday: day)
+                                if !rows.isEmpty { navigation.destination = .courses(rows) }
+                            }
+                        )
                     }
                 }
-                Text(schedule.term.label).font(.caption).foregroundStyle(Color.muted).padding(.vertical, 14)
+                Text(schedule.term.label).font(.caption).foregroundStyle(Color.muted).padding(
+                    .vertical,
+                    14
+                )
             }
-            .padding(.horizontal, 9).padding(.bottom, 14)
+            .padding(.horizontal, 9)
+            .padding(.bottom, 14)
             .animation(.campus(reduceMotion), value: week)
             .animation(.campus(reduceMotion), value: exams)
             .animation(.campus(reduceMotion), value: weekMode)
@@ -153,7 +170,8 @@ private struct ExamViewToggle: View {
                 icon("calendar", selected: weekMode)
             }
             .background(alignment: .leading) {
-                Capsule().fill(Color.ink)
+                Capsule()
+                    .fill(Color.ink)
                     .frame(width: segmentWidth)
                     .offset(x: weekMode ? segmentWidth : 0)
             }
@@ -196,22 +214,29 @@ struct StudyTabs: View {
         return Button {
             withAnimation(.campus(reduceMotion)) { exams = isExam }
         } label: {
-            Text(title).font(.title3.bold())
+            Text(title)
+                .font(.title3.bold())
                 .foregroundStyle(selected ? Color.canvas : Color.muted)
-                .padding(.horizontal, 16).frame(minHeight: 46)
+                .padding(.horizontal, 16)
+                .frame(minHeight: 46)
                 .background {
-                    if selected { Capsule().fill(Color.ink).matchedGeometryEffect(id: "selected", in: selection) }
-                }.contentShape(Capsule())
+                    if selected { Capsule().fill(Color.ink).matchedGeometryEffect(
+                        id: "selected",
+                        in: selection
+                    ) }
+                }
+                .contentShape(Capsule())
         }
-        .buttonStyle(.plain).accessibilityAddTraits(selected ? .isSelected : [])
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
         .accessibilityIdentifier(isExam ? "showExams" : "showCourses")
     }
 }
 
 #if DEBUG
-#Preview("学习") { NavigationStack { StudyPage() }.exampleEnvironment() }
-#Preview("学习选项") {
-    @Previewable @State var exams = false
-    StudyTabs(exams: $exams)
-}
+    #Preview("学习") { NavigationStack { StudyPage() }.exampleEnvironment() }
+    #Preview("学习选项") {
+        @Previewable @State var exams = false
+        StudyTabs(exams: $exams)
+    }
 #endif

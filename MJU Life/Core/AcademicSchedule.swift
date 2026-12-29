@@ -45,7 +45,8 @@ nonisolated struct Course: Identifiable, Codable, Hashable {
     var location: String { [campus, room].filter { !$0.isEmpty }.joined(separator: " ") }
     var id: String {
         let range = slot.map { "\($0.weekday).\($0.first).\($0.last)" } ?? arrangement
-        return [colorKey, code, group, location, weekText, range, extraKind, String(adjusted)].joined(separator: "|")
+        return [colorKey, code, group, location, weekText, range, extraKind, String(adjusted)]
+            .joined(separator: "|")
     }
 }
 
@@ -81,13 +82,15 @@ nonisolated struct AcademicSchedule: Codable, Hashable {
     var examWeeks: Set<Int> {
         Set(exams.compactMap { $0.interval.map { term.week(of: $0.start) } })
     }
+
     var weekRange: ClosedRange<Int> {
         let weeks = courseWeeks.union(examWeeks)
-        return min(1, weeks.min() ?? 1)...max(22, weeks.max() ?? 22)
+        return min(1, weeks.min() ?? 1) ... max(22, weeks.max() ?? 22)
     }
 
     func classes(week: Int, weekday: Int) -> [Course] {
-        let rows = courses.filter { $0.slot?.weekday == weekday && $0.slot?.weeks.contains(week) == true }
+        let rows = courses
+            .filter { $0.slot?.weekday == weekday && $0.slot?.weeks.contains(week) == true }
         return rows.sorted { ($0.slot?.first ?? 0) < ($1.slot?.first ?? 0) }
     }
 }

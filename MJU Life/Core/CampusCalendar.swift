@@ -31,7 +31,8 @@ nonisolated enum CampusCalendar {
 
     static func dayDistance(_ start: Date, _ end: Date) -> Int {
         calendar.dateComponents([.day], from: calendar.startOfDay(for: start),
-                                to: calendar.startOfDay(for: end)).day ?? 0
+                                to: calendar.startOfDay(for: end))
+            .day ?? 0
     }
 
     static func minute(_ date: Date) -> Int {
@@ -54,7 +55,8 @@ nonisolated enum CampusCalendar {
 
     static func dayLabel(_ date: Date, year: Bool = false) -> String {
         let prefix = year ? "\(calendar.component(.year, from: date))年" : ""
-        return prefix + "\(calendar.component(.month, from: date))月\(calendar.component(.day, from: date))日"
+        return prefix +
+            "\(calendar.component(.month, from: date))月\(calendar.component(.day, from: date))日"
     }
 
     static let weekdays = ["周一", "周二", "周三", "周四", "周五", "周六", "周日"]
@@ -114,7 +116,7 @@ nonisolated struct Term: Identifiable, Codable, Hashable {
         CampusCalendar.adding(days: (week - 1) * 7 + weekday - 1, to: firstMonday)
     }
 
-    func days(in week: Int) -> [Date] { (1...7).map { date(week: week, weekday: $0) } }
+    func days(in week: Int) -> [Date] { (1 ... 7).map { date(week: week, weekday: $0) } }
 }
 
 nonisolated struct ClassPeriod: Codable, Hashable {
@@ -123,7 +125,7 @@ nonisolated struct ClassPeriod: Codable, Hashable {
     var from: String { CampusCalendar.clock(start) }
     var to: String { CampusCalendar.clock(end) }
 
-    static let standard: [ClassPeriod] = (0..<12).map { i in
+    static let standard: [ClassPeriod] = (0 ..< 12).map { i in
         let base = [510, 840, 1110][i / 4]
         let start = base + (i % 4) * 55 + (i == 2 || i == 3 ? 10 : 0)
         return ClassPeriod(start: start, end: start + 45)

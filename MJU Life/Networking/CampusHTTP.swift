@@ -7,7 +7,8 @@ nonisolated extension Dictionary where Key == String, Value == Any {
         for key in keys {
             let text: String
             switch self[key] {
-            case let raw as String: text = raw.split(whereSeparator: \.isWhitespace).joined(separator: " ")
+            case let raw as String: text = raw.split(whereSeparator: \.isWhitespace)
+                .joined(separator: " ")
             case let number as NSNumber: text = number.stringValue
             default: continue
             }
@@ -29,7 +30,10 @@ nonisolated enum CampusHTTP {
     static let auth = URL(string: "https://authserver.mju.edu.cn/authserver/")!
     static let school = URL(string: "http://jwgl.mju.edu.cn/jwglxt/")!
     static let entry = URL(string: "/sso/zfiotlogin", relativeTo: school)!.absoluteURL
-    static let login = url(auth.appending(path: "login"), query: [("service", entry.absoluteString)])
+    static let login = url(
+        auth.appending(path: "login"),
+        query: [("service", entry.absoluteString)]
+    )
 
     static func url(_ base: URL, query: [(String, String)]) -> URL {
         var parts = URLComponents(url: base, resolvingAgainstBaseURL: true)!
@@ -38,7 +42,10 @@ nonisolated enum CampusHTTP {
     }
 
     static func form(_ fields: [(String, String)]) -> String {
-        let allowed = CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")
+        let allowed =
+            CharacterSet(
+                charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~"
+            )
         func encode(_ item: String) -> String {
             item.addingPercentEncoding(withAllowedCharacters: allowed) ?? ""
         }
@@ -46,15 +53,26 @@ nonisolated enum CampusHTTP {
     }
 
     static func request(_ url: URL, body: [(String, String)]? = nil, ajax: Bool = false,
-                        referer: URL? = nil) -> URLRequest {
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 20)
+                        referer: URL? = nil) -> URLRequest
+    {
+        var request = URLRequest(
+            url: url,
+            cachePolicy: .reloadIgnoringLocalCacheData,
+            timeoutInterval: 20
+        )
         request.setValue("zh-CN,zh;q=0.9", forHTTPHeaderField: "Accept-Language")
-        request.setValue(ajax ? "application/json, text/javascript, */*; q=0.01" : "text/html,application/xhtml+xml,*/*",
-                         forHTTPHeaderField: "Accept")
+        request.setValue(
+            ajax ? "application/json, text/javascript, */*; q=0.01" :
+                "text/html,application/xhtml+xml,*/*",
+            forHTTPHeaderField: "Accept"
+        )
         if ajax { request.setValue("XMLHttpRequest", forHTTPHeaderField: "X-Requested-With") }
         if let body {
             request.httpMethod = "POST"
-            request.setValue("application/x-www-form-urlencoded;charset=UTF-8", forHTTPHeaderField: "Content-Type")
+            request.setValue(
+                "application/x-www-form-urlencoded;charset=UTF-8",
+                forHTTPHeaderField: "Content-Type"
+            )
             request.httpBody = Data(form(body).utf8)
             if let scheme = url.scheme, let host = url.host {
                 request.setValue("\(scheme)://\(host)", forHTTPHeaderField: "Origin")
@@ -68,7 +86,7 @@ nonisolated enum CampusHTTP {
 
     static func sameOrigin(_ url: URL, _ trusted: URL) -> Bool {
         url.user == nil && url.password == nil && url.scheme == trusted.scheme &&
-        url.host?.lowercased() == trusted.host && url.port == trusted.port
+            url.host?.lowercased() == trusted.host && url.port == trusted.port
     }
 
     static func json(_ data: Data) throws -> JSONMap {
@@ -91,7 +109,7 @@ nonisolated protocol HTTPTransport: Sendable {
 }
 
 /// The owner checks every redirect explicitly. Cookies live only in this session.
-nonisolated final class PrivateSession: NSObject, HTTPTransport, URLSessionTaskDelegate {
+final nonisolated class PrivateSession: NSObject, HTTPTransport, URLSessionTaskDelegate {
     private let session: URLSession
 
     override init() {
@@ -115,10 +133,11 @@ nonisolated final class PrivateSession: NSObject, HTTPTransport, URLSessionTaskD
                          location: response.value(forHTTPHeaderField: "Location"))
     }
 
-    func urlSession(_ session: URLSession, task: URLSessionTask,
-                    willPerformHTTPRedirection response: HTTPURLResponse,
-                    newRequest request: URLRequest,
-                    completionHandler: @escaping @Sendable (URLRequest?) -> Void) {
+    func urlSession(_: URLSession, task _: URLSessionTask,
+                    willPerformHTTPRedirection _: HTTPURLResponse,
+                    newRequest _: URLRequest,
+                    completionHandler: @escaping @Sendable (URLRequest?) -> Void)
+    {
         completionHandler(nil)
     }
 }

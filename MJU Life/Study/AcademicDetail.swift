@@ -11,8 +11,11 @@ struct AcademicDetail: View {
             VStack(spacing: 16) {
                 if let exam { examInfo(exam) }
                 ForEach(courses) { course in
-                    DetailPanel(title: course.title, color: academic.schedule?.color(for: course) ?? .blue,
-                                fields: courseFields(course))
+                    DetailPanel(
+                        title: course.title,
+                        color: academic.schedule?.color(for: course) ?? .blue,
+                        fields: courseFields(course)
+                    )
                 }
             }.padding(18)
         }
@@ -34,18 +37,23 @@ struct AcademicDetail: View {
         rows += [("周次", course.weekText), ("教师", course.teacher), ("地点", course.location),
                  ("类型", course.extraKind), ("安排", course.arrangement), ("课程号", course.code),
                  ("教学班", course.group), ("学分", course.credits), ("类别", course.category),
-                 ("考核", course.assessment), ("授课", course.mode), ("调课", course.adjusted ? "教务系统已标记调课" : "")]
+                 ("考核", course.assessment), ("授课", course.mode),
+                 ("调课", course.adjusted ? "教务系统已标记调课" : "")]
         return rows
     }
 
     private func examInfo(_ exam: Exam) -> some View {
-        let day = exam.interval.map { CampusCalendar.dayLabel($0.start, year: true) + " · " + CampusCalendar.weekdayLabel($0.start) }
+        let day = exam.interval
+            .map {
+                CampusCalendar.dayLabel($0.start, year: true) + " · " + CampusCalendar
+                    .weekdayLabel($0.start)
+            }
         let time = exam.interval?.timeText ?? (exam.timeText.isEmpty ? "时间待定" : exam.timeText)
         return DetailPanel(title: exam.title, color: .amber, fields: [
             ("日期", day ?? ""), ("时间", time), ("考场", exam.location.isEmpty ? "待定" : exam.location),
             ("座位", exam.seat.isEmpty ? "待定" : exam.seat + " 号座"),
             ("考试", exam.name), ("方式", exam.method), ("教师", exam.teacher), ("课程号", exam.code),
-            ("学院", exam.college), ("备注", exam.notes)
+            ("学院", exam.college), ("备注", exam.notes),
         ])
     }
 }
@@ -57,9 +65,12 @@ struct DetailPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title).font(.title2.bold()).foregroundStyle(color.ink)
+            Text(title)
+                .font(.title2.bold())
+                .foregroundStyle(color.ink)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(19).background(color.fill)
+                .padding(19)
+                .background(color.fill)
                 .accessibilityAddTraits(.isHeader)
             Grid(alignment: .leading, horizontalSpacing: 22, verticalSpacing: 15) {
                 ForEach(fields.indices, id: \.self) { index in
@@ -67,18 +78,32 @@ struct DetailPanel: View {
                     if !field.1.isEmpty {
                         GridRow(alignment: .firstTextBaseline) {
                             Text(field.0).font(.subheadline).foregroundStyle(Color.muted)
-                            Text(field.1).font(.body.weight(.medium)).foregroundStyle(Color.ink)
+                            Text(field.1)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(Color.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                         }
                     }
                 }
             }.padding(19)
-        }.clipShape(.rect(cornerRadius: 22)).campusCard()
+        }
+        .clipShape(.rect(cornerRadius: 22))
+        .campusCard()
     }
 }
 
 #if DEBUG
-#Preview("课程详情") { NavigationStack { AcademicDetail(courses: [Examples.schedule().courses[0]]) }.exampleEnvironment() }
-#Preview("考试详情") { NavigationStack { AcademicDetail(exam: Examples.schedule().exams[0]) }.exampleEnvironment() }
-#Preview("信息栏") { DetailPanel(title: "大学英语", color: .blue, fields: [("时间", "08:30 – 10:10"), ("地点", "1A203")]).padding() }
+    #Preview("课程详情") {
+        NavigationStack { AcademicDetail(courses: [Examples.schedule().courses[0]]) }
+            .exampleEnvironment()
+    }
+
+    #Preview("考试详情") {
+        NavigationStack { AcademicDetail(exam: Examples.schedule().exams[0]) }.exampleEnvironment()
+    }
+
+    #Preview("信息栏") {
+        DetailPanel(title: "大学英语", color: .blue, fields: [("时间", "08:30 – 10:10"), ("地点", "1A203")])
+            .padding()
+    }
 #endif

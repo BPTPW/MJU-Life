@@ -53,7 +53,10 @@ actor StudentStorage {
         if let newLogin {
             let previous = try await identity()
             id = previous?.credentials.username == newLogin.username ? previous!.id : UUID()
-            try await vault.save(JSONEncoder().encode(Identity(id: id, credentials: newLogin)), for: .identity)
+            try await vault.save(
+                JSONEncoder().encode(Identity(id: id, credentials: newLogin)),
+                for: .identity
+            )
         } else {
             guard let stored = try await identity() else { throw CampusError.expired }
             id = stored.id

@@ -11,7 +11,11 @@ struct ContentView: View {
 
     private var nextChange: Date {
         let now = navigation.now
-        let events = ActivityPlanner.events(schedule: academic.schedule, laundry: life.runs, now: now)
+        let events = ActivityPlanner.events(
+            schedule: academic.schedule,
+            laundry: life.runs,
+            now: now
+        )
         return navigation.systemTime(for: ActivityPlanner.nextChange(events, after: now))
     }
 
@@ -41,19 +45,29 @@ struct ContentView: View {
                     .toolbar {
                         ToolbarItem(placement: .cancellationAction) {
                             Button("关闭", systemImage: "xmark") { navigation.destination = nil }
-                                .disabled(academic.busy && (selection.id == "login" || selection.id == "term"))
+                                .disabled(academic
+                                    .busy && (selection.id == "login" || selection.id == "term"))
                                 .accessibilityIdentifier("dismissSheet")
                         }
                     }
             }
             .presentationDragIndicator(.visible)
             .presentationDetents(detents(selection))
-            .alert("计时提醒", isPresented: Binding(get: { life.notice != nil }, set: { if !$0 { life.notice = nil } })) {
+            .alert(
+                "计时提醒",
+                isPresented: Binding(
+                    get: { life.notice != nil },
+                    set: { if !$0 { life.notice = nil } }
+                )
+            ) {
                 Button("好") { life.notice = nil }
             } message: { Text(life.notice ?? "") }
         }
-        .alert("提示", isPresented: Binding(get: { life.notice != nil && navigation.destination == nil },
-                                           set: { if !$0 { life.notice = nil } })) {
+        .alert(
+            "提示",
+            isPresented: Binding(get: { life.notice != nil && navigation.destination == nil },
+                                 set: { if !$0 { life.notice = nil } })
+        ) {
             Button("好") { life.notice = nil }
         } message: { Text(life.notice ?? "") }
         .sensoryFeedback(.selection, trigger: navigation.tab) { _, _ in haptics }
@@ -96,9 +110,9 @@ struct ContentView: View {
         case .timer: TimerView()
         case .power: PowerView()
         case .washer: WasherView()
-        case .courses(let courses): AcademicDetail(courses: courses)
-        case .exam(let exam): AcademicDetail(exam: exam)
-        case .run(let run): RunDetail(run: run)
+        case let .courses(courses): AcademicDetail(courses: courses)
+        case let .exam(exam): AcademicDetail(exam: exam)
+        case let .run(run): RunDetail(run: run)
         }
     }
 
@@ -111,6 +125,6 @@ struct ContentView: View {
 }
 
 #if DEBUG
-#Preview("已同步") { ContentView().exampleEnvironment() }
-#Preview("未登录") { ContentView().exampleEnvironment(signedIn: false) }
+    #Preview("已同步") { ContentView().exampleEnvironment() }
+    #Preview("未登录") { ContentView().exampleEnvironment(signedIn: false) }
 #endif
