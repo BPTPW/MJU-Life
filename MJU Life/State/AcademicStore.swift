@@ -4,6 +4,7 @@ import Observation
 @MainActor @Observable
 final class AcademicStore {
     let inbox = Inbox()
+    let applications = ApplicationCache()
     private let storage: StudentStorage
     @ObservationIgnored private var client = AcademicClient()
     @ObservationIgnored private var loginClient: AcademicClient?
@@ -41,6 +42,7 @@ final class AcademicStore {
                 username = name
                 self.archive = archive
             }
+            applications.restore(owner: username)
             inbox.restore(owner: username, persistent: true)
             restored = true
         } catch { message = CampusError.localStorage.localizedDescription }
@@ -134,7 +136,10 @@ final class AcademicStore {
             next.store(result)
             try await storage.save(next, newLogin: isLogin ? credentials : nil)
             let previous = username == credentials.username && !isExample ? schedule : nil
-            if isLogin { inbox.restore(owner: credentials.username, persistent: true) }
+            if isLogin {
+                applications.restore(owner: credentials.username)
+                inbox.restore(owner: credentials.username, persistent: true)
+            }
             inbox.append(ScheduleChanges.messages(from: previous, to: result.schedule))
             username = credentials.username
             if isLogin { student = client.studentSession() }
@@ -169,7 +174,10 @@ final class AcademicStore {
         busy = true
         defer { busy = false }
         do {
-            if !isExample { try await storage.clear() }
+            if !isExample {
+                try await storage.clear()
+                applications.restore(owner: nil)
+            }
             client = AcademicClient()
             student = AcademicClient(portal: .student)
             loginClient = nil

@@ -19,7 +19,7 @@ nonisolated enum StudentService: String, Identifiable, Sendable {
     }
 }
 
-nonisolated struct StudentApplication: Identifiable, Hashable {
+nonisolated struct StudentApplication: Identifiable, Hashable, Codable {
     let id, instance, form, status, created, ended, stage: String
     var active: Bool { status == "underway" || status == "进行中" }
     var statusTitle: String {
@@ -119,7 +119,7 @@ extension AcademicClient {
                 fields: [("bizCodes", service.rawValue), ("flowStatus", "finish,end,partFinish")], post: true)
             var seen = Set<String>()
             return try (active + finished).map(StudentApplication.init)
-                .filter { seen.insert($0.id).inserted }.sorted { $0.created > $1.created }
+                .filter { seen.insert($0.id).inserted }.sorted { ($0.created, $0.id) > ($1.created, $1.id) }
         }
     }
 

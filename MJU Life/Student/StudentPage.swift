@@ -44,7 +44,14 @@ struct StudentPage: View {
 struct ApplicationList: View {
     let service: StudentService
     @Environment(AcademicStore.self) private var academic
-    @State private var rows: [StudentApplication] = []
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    private var snapshot: [StudentApplication]? {
+        #if DEBUG
+            if academic.isExample { return Examples.applications }
+        #endif
+        return academic.applications.list(service, owner: academic.username)
+    }
     @State private var selection: StudentApplication?
     @State private var creating = false
     @State private var loading = false
@@ -59,17 +66,23 @@ struct ApplicationList: View {
                 } else {
                     if academic.isExample { Text("示例数据").font(.caption).foregroundStyle(Color.muted) }
                     if let issue { Notice(text: issue, symbol: "exclamationmark.triangle") }
-                    if loading { ProgressView() }
-                    if !loading && rows.isEmpty && issue == nil {
-                        ContentUnavailableView(
-                            "暂无申请", systemImage: "doc.text", description: Text("轻点左下角的加号创建申请"))
+                    if academic.applications.saveFailed {
+                        Notice(text: "申请列表未能保存到本机。", symbol: "exclamationmark.triangle")
                     }
-                    ForEach(rows) { row in
+                    if snapshot?.isEmpty == true && issue == nil {
+                        ContentUnavailableView(
+                            "暂无申请", systemImage: "doc.text", description: Text("轻点右下角的加号创建申请"))
+                    }
+                    ForEach(snapshot ?? []) { row in
                         Button {
                             selection = row
                         } label: {
                             ApplicationCard(service: service, row: row)
-                        }.buttonStyle(.plain).accessibilityIdentifier("application-" + row.id)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("application-" + row.id)
+                        .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 0.97)))
+
                     }
                 }
             }.padding(19).padding(.bottom, 76)
@@ -77,7 +90,14 @@ struct ApplicationList: View {
         .background(Color.canvas)
         .navigationTitle(service.title)
         .navigationBarTitleDisplayMode(.inline)
-        .overlay(alignment: .bottomLeading) {
+        .toolbar {
+            if loading {
+                ToolbarItem(placement: .topBarTrailing) {
+                    ProgressView().controlSize(.small).accessibilityLabel("正在更新申请列表")
+                }
+            }
+        }
+        .overlay(alignment: .bottomTrailing) {
             if available {
                 Button {
                     creating = true
@@ -89,7 +109,7 @@ struct ApplicationList: View {
             }
         }
         .campusFeedback(.selection, trigger: creating)
-        .task { await reload() }
+        .task(id: ObjectIdentifier(academic.student)) { await reload() }
         .refreshable { await reload() }
         .sheet(item: $selection) { row in
             NavigationStack { ApplicationSheet(service: service, row: row) }
@@ -101,13 +121,7 @@ struct ApplicationList: View {
     }
 
     private func reload() async {
-        guard available, !loading else { return }
-        #if DEBUG
-            if academic.isExample {
-                rows = Examples.applications
-                return
-            }
-        #endif
+        guard available, !loading, !academic.isExample else { return }
         loading = true
         defer { loading = false }
         issue = nil
@@ -115,14 +129,19 @@ struct ApplicationList: View {
             let client = academic.student
             let credentials = try await academic.studentCredentials()
             let list = try await client.applications(credentials, service: service)
+            try Task.checkCancellation()
             guard client === academic.student else { return }
-            rows = list
+            withAnimation(.campus(reduceMotion)) {
+                academic.applications.replace(list, for: service, owner: credentials.username)
+            }
             let other: StudentService = service == .leave ? .vacation : .leave
             let active = list.contains(where: \.active)
             if !active {
                 // A failed check must not cancel a previous high-frequency window.
-                let remaining = try await client.applications(credentials, service: other)
+                guard let remaining = try? await client.applications(credentials, service: other) else { return }
                 guard client === academic.student else { return }
+                try Task.checkCancellation()
+                academic.applications.replace(remaining, for: other, owner: credentials.username)
                 academic.inbox.watchApplications(remaining.contains(where: \.active))
             } else {
                 academic.inbox.watchApplications(true)

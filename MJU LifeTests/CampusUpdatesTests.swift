@@ -212,3 +212,30 @@ extension CampusUpdatesTests {
         #expect(try form.payload(["sflx": "1", "address": "示例"])["address"] == "示例")
     }
 }
+
+extension CampusUpdatesTests {
+    @MainActor @Test func cacheReopensPerServiceAndOwner() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let cache = ApplicationCache(directory: directory)
+        let row = try StudentApplication(["ID": "abc", "FLOW_STATUS": "underway"])
+        cache.restore(owner: "a")
+        cache.replace([row], for: .leave, owner: "a")
+        cache.replace([], for: .vacation, owner: "a")
+        let reopened = ApplicationCache(directory: directory)
+        reopened.restore(owner: "a")
+        #expect(reopened.list(.leave, owner: "a") == [row])
+        #expect(reopened.list(.vacation, owner: "a") == [])
+        reopened.replace([], for: .leave, owner: "a")
+        reopened.restore(owner: "a")
+        #expect(reopened.list(.leave, owner: "a") == [])
+        reopened.restore(owner: "b")
+        reopened.replace([row], for: .leave, owner: "a")
+        #expect(reopened.list(.leave, owner: "b") == nil)
+        reopened.replace([row], for: .leave, owner: "b")
+        reopened.restore(owner: nil)
+        reopened.restore(owner: "b")
+        #expect(reopened.list(.leave, owner: "b") == nil)
+    }
+}
