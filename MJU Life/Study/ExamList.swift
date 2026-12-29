@@ -8,19 +8,6 @@ struct ExamList: View {
     var body: some View {
         let next = schedule.nextExam(at: now)
         LazyVStack(alignment: .leading, spacing: 14) {
-            if let next, let span = next.interval {
-                HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(span.isOngoing(at: now) ? "考试剩余" : "距下一场考试")
-                            .font(.caption.weight(.medium)).opacity(0.86)
-                        Text(next.title).font(.headline).lineLimit(2)
-                    }.frame(maxWidth: .infinity, alignment: .leading)
-                    CountdownText(to: now < span.start ? span.start : span.end, showsDays: true)
-                        .font(.system(.title3, design: .rounded, weight: .bold)).layoutPriority(1)
-                }
-                .padding(.horizontal, 18).padding(.vertical, 15).foregroundStyle(.white)
-                .background(Color(red: 0.095, green: 0.15, blue: 0.28), in: .rect(cornerRadius: 19))
-            }
             if schedule.exams.isEmpty {
                 ContentUnavailableView("暂无考试安排", systemImage: "calendar.badge.checkmark")
                     .padding(.top, 25)
@@ -31,6 +18,26 @@ struct ExamList: View {
                 }.buttonStyle(.plain).accessibilityIdentifier("exam-\(index)")
             }
         }
+    }
+}
+
+struct ExamCountdown: View {
+    let exam: Exam
+    let span: DateInterval
+    let now: Date
+
+    var body: some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 5) {
+                Text(span.isOngoing(at: now) ? "考试剩余" : "距下一场考试")
+                    .font(.caption.weight(.medium)).opacity(0.86)
+                Text(exam.title).font(.headline).lineLimit(2)
+            }.frame(maxWidth: .infinity, alignment: .leading)
+            CountdownText(to: now < span.start ? span.start : span.end, showsDays: true)
+                .font(.system(.title3, design: .rounded, weight: .bold)).layoutPriority(1)
+        }
+        .padding(.horizontal, 18).padding(.vertical, 15).foregroundStyle(.white)
+        .background(Color(red: 0.095, green: 0.15, blue: 0.28), in: .rect(cornerRadius: 19))
     }
 }
 

@@ -11,25 +11,7 @@ struct StudyPage: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                StudyTabs(exams: $exams)
-                Spacer()
-                if exams {
-                    Button {
-                        withAnimation(.campus(reduceMotion)) { weekMode.toggle() }
-                    } label: {
-                        Image(systemName: weekMode ? "list.bullet" : "calendar")
-                            .contentTransition(.symbolEffect(.replace))
-                            .font(.system(size: 18, weight: .semibold)).frame(width: 30, height: 32)
-                    }
-                    .buttonStyle(.glass)
-                    .accessibilityLabel(weekMode ? "切换到考试列表" : "切换到考试周视图")
-                    .accessibilityIdentifier("examViewMode")
-                    .campusFeedback(.selection, trigger: weekMode)
-                }
-                if academic.busy { ProgressView().padding(.leading, 10) }
-            }
-            .padding(.horizontal, 18).padding(.top, 14).padding(.bottom, 12)
+            header(academic.schedule)
             if let schedule = academic.schedule {
                 content(schedule)
                     .id(schedule.term)
@@ -54,6 +36,36 @@ struct StudyPage: View {
         #endif
     }
 
+    private func header(_ schedule: AcademicSchedule?) -> some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 4) {
+                StudyTabs(exams: $exams)
+                Spacer(minLength: 0)
+                headerControls(schedule)
+            }
+            VStack(alignment: .leading, spacing: 4) {
+                StudyTabs(exams: $exams)
+                HStack {
+                    Spacer(minLength: 0)
+                    headerControls(schedule)
+                }
+            }
+        }
+        .padding(.horizontal, 12).padding(.top, 14).padding(.bottom, 8)
+    }
+
+    private func headerControls(_ schedule: AcademicSchedule?) -> some View {
+        HStack(spacing: 4) {
+            if academic.busy { ProgressView() }
+            if let schedule, !exams || weekMode {
+                WeekControls(term: schedule.term, range: schedule.weekRange,
+                             marked: exams ? schedule.examWeeks : schedule.courseWeeks,
+                             current: schedule.term.week(of: navigation.now),
+                             week: selection(for: schedule))
+            }
+        }
+    }
+
     private func selection(for schedule: AcademicSchedule) -> Binding<Int> {
         let current = schedule.term.week(of: navigation.now)
         let range = schedule.weekRange
@@ -74,7 +86,6 @@ struct StudyPage: View {
         let binding = selection(for: schedule)
         let week = binding.wrappedValue
         let now = navigation.now
-        let current = schedule.term.week(of: now)
         return ScrollView {
             LazyVStack(spacing: 6, pinnedViews: [.sectionHeaders]) {
                 if academic.isExample || academic.message != nil {
@@ -82,12 +93,19 @@ struct StudyPage: View {
                         .font(.caption.weight(.medium)).foregroundStyle(Color.muted)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
                 }
+                if exams {
+                    VStack(alignment: .trailing, spacing: 8) {
+                        if let next = schedule.nextExam(at: now), let span = next.interval {
+                            ExamCountdown(exam: next, span: span, now: now)
+                        }
+                        ExamViewToggle(weekMode: $weekMode)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.horizontal, 10)
+                }
                 if exams && !weekMode {
                     ExamList(schedule: schedule, now: now).padding(.horizontal, 10).transition(.opacity)
                 } else {
-                    WeekControls(term: schedule.term, range: schedule.weekRange,
-                                 marked: exams ? schedule.examWeeks : schedule.courseWeeks,
-                                 week: binding, current: current)
                     Section {
                         Group {
                             if exams {
@@ -121,6 +139,45 @@ struct StudyPage: View {
     }
 }
 
+private struct ExamViewToggle: View {
+    @Binding var weekMode: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private let segmentWidth: CGFloat = 52
+
+    var body: some View {
+        Button {
+            withAnimation(.campus(reduceMotion)) { weekMode.toggle() }
+        } label: {
+            HStack(spacing: 0) {
+                icon("list.bullet", selected: !weekMode)
+                icon("calendar", selected: weekMode)
+            }
+            .background(alignment: .leading) {
+                Capsule().fill(Color.ink)
+                    .frame(width: segmentWidth)
+                    .offset(x: weekMode ? segmentWidth : 0)
+            }
+            .padding(3)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .frame(minHeight: 44)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("考试视图")
+        .accessibilityValue(weekMode ? "周视图" : "列表视图")
+        .accessibilityHint(weekMode ? "切换到列表视图" : "切换到周视图")
+        .accessibilityIdentifier("examViewMode")
+        .campusFeedback(.selection, trigger: weekMode)
+    }
+
+    private func icon(_ symbol: String, selected: Bool) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 16, weight: .semibold))
+            .foregroundStyle(selected ? Color.canvas : Color.ink)
+            .frame(width: segmentWidth, height: 34)
+    }
+}
+
 struct StudyTabs: View {
     @Binding var exams: Bool
     @Namespace private var selection
@@ -141,7 +198,7 @@ struct StudyTabs: View {
         } label: {
             Text(title).font(.title3.bold())
                 .foregroundStyle(selected ? Color.canvas : Color.muted)
-                .padding(.horizontal, 22).frame(minHeight: 46)
+                .padding(.horizontal, 16).frame(minHeight: 46)
                 .background {
                     if selected { Capsule().fill(Color.ink).matchedGeometryEffect(id: "selected", in: selection) }
                 }.contentShape(Capsule())

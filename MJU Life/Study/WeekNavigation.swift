@@ -4,37 +4,43 @@ struct WeekControls: View {
     let term: Term
     let range: ClosedRange<Int>
     let marked: Set<Int>
-    @Binding var week: Int
     let current: Int
+    @Binding var week: Int
     @State private var showingWeeks = false
+    @ScaledMetric(relativeTo: .subheadline) private var centerWidth = 112.0
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
+        let canReturn = range.contains(current) && week != current
         HStack(spacing: 2) {
             step(-1)
-            Button { showingWeeks = true } label: {
+            Button {
+                if canReturn { week = current }
+                else { showingWeeks = true }
+            } label: {
                 VStack(spacing: 3) {
                     HStack(spacing: 5) {
-                        Text(label(week)).font(.headline)
+                        Text(label(week)).font(.subheadline.bold())
                             .contentTransition(reduceMotion ? .identity : .numericText(value: Double(week)))
-                        Image(systemName: "chevron.down").font(.caption2.bold())
+                        Image(systemName: canReturn ? "arrow.uturn.left" : "chevron.down")
+                            .font(.caption2.bold())
+                            .accessibilityHidden(true)
                     }
-                    Text(dates(week)).font(.caption.monospacedDigit()).foregroundStyle(Color.muted)
+                    Text(dates(week)).font(.caption.monospacedDigit())
+                        .foregroundStyle(canReturn ? Swatch.blue.ink : Color.muted)
                 }
-                .frame(minWidth: 112, minHeight: 46).contentShape(.rect)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal, 4)
+                .frame(minWidth: centerWidth, maxWidth: centerWidth, minHeight: 46)
+                .contentShape(.rect)
             }
+            .accessibilityHint(canReturn ? "返回本周" : "打开教学周选择")
             .accessibilityIdentifier("weekPicker")
             step(1)
-            Spacer(minLength: 4)
-            Button("本周") { week = current }
-                .font(.subheadline.bold()).padding(.horizontal, 15).padding(.vertical, 9)
-                .foregroundStyle(week == current ? Color.muted : Swatch.blue.ink)
-                .background(week == current ? Swatch.slate.fill : Swatch.blue.fill, in: Capsule())
-                .disabled(!range.contains(current) || week == current)
-                .accessibilityIdentifier("currentWeek")
         }
+        .foregroundStyle(canReturn ? Swatch.blue.ink : Color.ink)
+        .background(canReturn ? Swatch.blue.fill : .clear, in: Capsule())
         .buttonStyle(.plain)
-        .padding(.horizontal, 6)
         .animation(.campus(reduceMotion), value: week)
         .campusFeedback(.selection, trigger: week)
         .sheet(isPresented: $showingWeeks) {
@@ -79,7 +85,7 @@ struct WeekControls: View {
         let value = week + delta
         return Button { week = value } label: {
             Image(systemName: delta < 0 ? "chevron.left" : "chevron.right")
-                .font(.body.bold()).frame(width: 44, height: 46).contentShape(.rect)
+                .font(.subheadline.bold()).frame(width: 30, height: 46).contentShape(.rect)
         }
         .disabled(!range.contains(value))
         .opacity(range.contains(value) ? 1 : 0.25)
@@ -102,23 +108,29 @@ struct WeekHeader: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            Text("日期").font(.caption2.weight(.medium)).foregroundStyle(Color.muted)
+            Text("日期").font(.caption2.weight(.medium)).foregroundStyle(onSelectDay == nil ? Color.ink : Color.muted)
                 .frame(width: Self.axis)
             ForEach(days.indices, id: \.self) { index in
                 let date = days[index]
                 let today = CampusCalendar.calendar.isDate(date, inSameDayAs: now)
-                Button { onSelectDay?(index + 1) } label: {
-                    VStack(spacing: 4) {
-                        Text(CampusCalendar.weekdays[index]).font(.system(size: 12, weight: .semibold))
-                        Text(CampusCalendar.shortDate(date)).font(.system(size: 10.5).monospacedDigit())
-                            .foregroundStyle(today ? .white : Color.muted)
+                let label = VStack(spacing: 4) {
+                    Text(CampusCalendar.weekdays[index]).font(.system(size: 12, weight: .semibold))
+                    Text(CampusCalendar.shortDate(date)).font(.system(size: 10.5).monospacedDigit())
+                        .foregroundStyle(today ? .white : (onSelectDay == nil ? Color.ink : Color.muted))
+                }
+                .foregroundStyle(today ? .white : Color.ink)
+                .frame(maxWidth: .infinity, minHeight: 45)
+                .background(today ? Color.brand : Color.clear, in: .rect(cornerRadius: 12))
+
+                Group {
+                    if let onSelectDay {
+                        Button { onSelectDay(index + 1) } label: { label }
+                            .buttonStyle(.plain)
+                    } else {
+                        label.accessibilityElement(children: .ignore)
                     }
-                    .foregroundStyle(today ? .white : Color.ink)
-                    .frame(maxWidth: .infinity, minHeight: 45)
-                    .background(today ? Color.brand : Color.clear, in: .rect(cornerRadius: 12))
                 }
                 .accessibilityLabel("\(CampusCalendar.dayLabel(date)) \(CampusCalendar.weekdayLabel(date))")
-                .buttonStyle(.plain).disabled(onSelectDay == nil)
             }
         }.padding(.vertical, 4).background(Color.canvas)
     }
@@ -127,7 +139,7 @@ struct WeekHeader: View {
 #if DEBUG
 #Preview("切换教学周") {
     @Previewable @State var week = 9
-    WeekControls(term: .current(), range: 1...22, marked: [1, 9], week: $week, current: 9)
+    WeekControls(term: .current(), range: 1...22, marked: [1, 9], current: 9, week: $week)
 }
 #Preview("星期表头") { WeekHeader(days: Examples.schedule().term.days(in: 9), now: .now) }
 #endif

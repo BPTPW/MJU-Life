@@ -32,12 +32,6 @@ struct LifePage: View {
                         }.buttonStyle(.plain)
                     }
                 }
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("校园充电").font(.title3.bold())
-                    ServiceRow(title: "充电桩端口", description: "按片区查看 · 非实时快照",
-                               symbol: "powerplug.fill", color: .purple) { navigation.destination = .chargers }
-                        .campusCard()
-                }
                 if let error = life.powerError { Notice(text: error, symbol: "exclamationmark.triangle") }
             }
             .padding(.horizontal, 19).padding(.top, 15).padding(.bottom, 32)

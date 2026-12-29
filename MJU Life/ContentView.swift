@@ -96,7 +96,6 @@ struct ContentView: View {
         case .timer: TimerView()
         case .power: PowerView()
         case .washer: WasherView()
-        case .chargers: ChargerView()
         case .courses(let courses): AcademicDetail(courses: courses)
         case .exam(let exam): AcademicDetail(exam: exam)
         case .run(let run): RunDetail(run: run)

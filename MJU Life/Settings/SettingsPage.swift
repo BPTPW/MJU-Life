@@ -124,8 +124,8 @@ struct SettingsPage: View {
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text("课表和考试来自学校教务系统。余电由微后勤提供，洗烘状态由乐爽提供。充电桩为第三方静态快照。")
-                        Link("Mju-tool · 目录与充电桩数据", destination: URL(string: "https://github.com/Yun1uo-07/Mju-tool")!)
+                        Text("课表和考试来自学校教务系统。余电由微后勤提供，洗烘状态由乐爽提供。")
+                        Link("Mju-tool · 校园目录", destination: URL(string: "https://github.com/Yun1uo-07/Mju-tool")!)
                         if let url = Bundle.main.url(forResource: "CatalogLicense", withExtension: "txt"),
                            let license = try? String(contentsOf: url, encoding: .utf8) {
                             Text(verbatim: license).font(.footnote).foregroundStyle(Color.muted)

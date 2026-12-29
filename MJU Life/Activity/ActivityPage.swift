@@ -56,9 +56,6 @@ struct ActivityPage: View {
                                symbol: "exclamationmark.triangle.fill")
                     }
                 }
-                if items.isEmpty || !academic.isSignedIn {
-                    ActivityShortcuts()
-                }
             }
             .padding(.horizontal, 19).padding(.top, 15).padding(.bottom, 32)
             .animation(.campus(reduceMotion), value: items.map(\.id))
@@ -107,34 +104,7 @@ struct LoginInvitation: View {
     }
 }
 
-struct ActivityShortcuts: View {
-    @Environment(CampusNavigation.self) private var navigation
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("常用工具").font(.title3.bold())
-            let layout = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 12)) : AnyLayout(HStackLayout(spacing: 12))
-            layout {
-                shortcut("洗烘计时", "timer", .mint, .timer)
-                shortcut("宿舍电量", "bolt.fill", .amber, .power)
-            }
-        }
-    }
-
-    private func shortcut(_ title: String, _ symbol: String, _ color: Swatch, _ destination: Destination) -> some View {
-        Button { navigation.destination = destination } label: {
-            HStack(spacing: 9) {
-                IconTile(name: symbol, swatch: color, size: 36)
-                Text(title).font(.subheadline.bold()).lineLimit(1).minimumScaleFactor(0.8)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading).padding(13).campusCard(radius: 18)
-        }.buttonStyle(.plain)
-    }
-}
-
 #if DEBUG
 #Preview("活动") { NavigationStack { ActivityPage() }.exampleEnvironment() }
 #Preview("登录入口") { LoginInvitation().padding().exampleEnvironment(signedIn: false) }
-#Preview("常用工具") { ActivityShortcuts().padding().exampleEnvironment() }
 #endif

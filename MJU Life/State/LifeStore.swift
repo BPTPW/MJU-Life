@@ -8,7 +8,6 @@ final class LifeStore {
         var power: PowerReading?
         var runs: [LaundryRun] = []
         var selectedMachine = ""
-        var snapshot: ChargerSnapshot?
     }
 
     private let services: CampusServices
@@ -30,17 +29,14 @@ final class LifeStore {
     #endif
 
     private(set) var powerBusy = false
-    private(set) var chargerBusy = false
     private(set) var washerBusy = false
     private(set) var hasToken = false
     private(set) var status: LaundryStatus?
     var powerError: String?
     var washerError: String?
-    var chargerError: String?
     var notice: String?
 
     var power: PowerReading? { archive.power }
-    var snapshot: ChargerSnapshot? { archive.snapshot }
     var runs: [LaundryRun] {
         #if DEBUG
         if let simulatedRuns { return simulatedRuns }
@@ -90,19 +86,6 @@ final class LifeStore {
         archive.power = nil
         powerError = nil
         persist()
-    }
-
-    func loadChargers() async {
-        guard !chargerBusy else { return }
-        chargerBusy = true
-        chargerError = nil
-        defer { chargerBusy = false }
-        do {
-            archive.snapshot = try await services.chargers()
-            persist()
-        } catch {
-            if !Task.isCancelled { chargerError = AcademicStore.explain(error) }
-        }
     }
 
     func loadWasher(serial: String, token: String) async {
