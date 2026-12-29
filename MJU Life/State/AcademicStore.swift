@@ -50,7 +50,10 @@ final class AcademicStore {
     private(set) var gradeError: String?
 
     func loadGrades() async {
-        guard !busy, !isExample, var next = archive else { return }
+        while busy {
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+        }
+        guard !isExample, !Task.isCancelled, var next = archive else { return }
         busy = true
         gradeError = nil
         defer { busy = false }
@@ -59,7 +62,7 @@ final class AcademicStore {
             try Task.checkCancellation()
             try await storage.save(next, newLogin: nil)
             archive = next
-        } catch { gradeError = Self.explain(error) }
+        } catch { if !Task.isCancelled { gradeError = Self.explain(error) } }
     }
 
     func term(year: Int, semester: Semester) -> Term {
@@ -134,7 +137,7 @@ final class AcademicStore {
             if isLogin { inbox.restore(owner: credentials.username, persistent: true) }
             inbox.append(ScheduleChanges.messages(from: previous, to: result.schedule))
             username = credentials.username
-            if isLogin { student = AcademicClient(portal: .student) }
+            if isLogin { student = client.studentSession() }
             self.client = client
             archive = next
             restored = true
@@ -202,7 +205,17 @@ final class AcademicStore {
             guard !busy, !isSignedIn || isExample else { return }
             inbox.restore(owner: nil, persistent: false)
             username = "2026000000"
-            archive = StudentArchive(result: SyncResult(schedule: value, options: nil))
+            let grades = try? [
+                Grade(["kcmc":"高等数学", "kch":"MATH101", "cj":"93", "jd":"4.3", "xf":"5", "kcxzmc":"必修", "khfsmc":"考试"]),
+                Grade(["kcmc":"大学体育", "kch":"PE102", "cj":"优秀", "jd":"4.0", "xf":"1", "kcxzmc":"必修", "khfsmc":"考查"])
+            ]
+            archive = StudentArchive(result: SyncResult(schedule: value, options: nil, grades: grades))
+            inbox.append([
+                CampusMessage(category: .course, title: "调课 · 高等数学", body: "原　第 5 周 周二 第 1–2 节\n现　第 5 周 周三 第 3–4 节"),
+                CampusMessage(category: .exam, title: "新增考试 · 大学英语", body: "第 16 周 周二 09:00 · 教学楼 203"),
+                CampusMessage(category: .student, title: "假期去向登记申请已通过", body: "请按计划返校。", unread: false),
+                CampusMessage(category: .power, title: "电量预警", body: "宿舍剩余 28 度，请及时充值。", unread: false)
+            ], notify: false)
             restored = true
             isExample = true
             message = nil

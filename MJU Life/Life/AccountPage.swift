@@ -22,7 +22,7 @@ struct AccountPage: View {
                 Section("已绑定") {
                     Text(phone)
                     if let summary {
-                        ForEach(summary.fields.filter { !$0.isEmpty }, id: \.self) { Text($0) }
+                        ForEach(summary.fields.filter { !$0.isEmpty }.enumerated(), id: \.offset) { _, text in Text(text) }
                     }
                     Button("刷新") { Task { await reload() } }
                     Button("解除绑定", role: .destructive) {
@@ -65,7 +65,7 @@ struct AccountPage: View {
                                     try await api.sendCode(phone: phone, uuid: uuid, captcha: captcha)
                                     sent = true
                                 } }
-                            }.disabled(phone.count != 11 || captcha.isEmpty || image == nil)
+                            }.disabled(life.ephemeral || phone.count != 11 || captcha.isEmpty || image == nil)
                             TextField("短信验证码", text: $secret).textContentType(.oneTimeCode).keyboardType(.numberPad)
                         } else { SecureField("小依密码", text: $secret) }
                     }

@@ -33,6 +33,10 @@ actor AcademicClient {
         self.transport = transport
     }
 
+    nonisolated func studentSession() -> AcademicClient {
+        AcademicClient(transport: transport, portal: .student)
+    }
+
     func withSession<T: Sendable>(_ credentials: Credentials, code: String = "",
                                   operation: (isolated AcademicClient) async throws
                                       -> T) async throws -> T
@@ -197,7 +201,7 @@ actor AcademicClient {
             if [301, 302, 303, 307, 308].contains(reply.status), let location = reply.location,
                let next = URL(string: location, relativeTo: url)?.absoluteURL
             {
-                if request.httpBody != nil, [307, 308].contains(reply.status) || !authentication { throw CampusError.unsafeAddress }
+                if request.httpBody != nil, [307, 308].contains(reply.status) || (!authentication && portal == .student) { throw CampusError.unsafeAddress }
                 request = CampusHTTP.request(next)
                 continue
             }

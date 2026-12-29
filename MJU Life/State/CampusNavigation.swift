@@ -24,6 +24,7 @@ enum Destination: Identifiable {
 
 @Observable @MainActor
 final class CampusNavigation {
+    var messages = false
     var tab: MainTab = .activity
     var destination: Destination?
     private(set) var now: Date = .now

@@ -123,7 +123,11 @@ final class LifeStore {
         powerError = nil
         defer { powerBusy = false }
         do {
-            archive.power = try await services.power(for: room)
+            let reading = try await services.power(for: room)
+            if !ephemeral && archive.power == nil {
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+            }
+            archive.power = reading
             inbox?.power(archive.power)
             persist()
             return true

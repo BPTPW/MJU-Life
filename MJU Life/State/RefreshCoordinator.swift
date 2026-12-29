@@ -32,13 +32,14 @@ final class RefreshCoordinator {
     func foreground(_ academic: AcademicStore, _ life: LifeStore) async {
         await academic.restore()
         await life.restoreToken()
-        guard !life.ephemeral, !academic.isExample, academic.restored else { return }
+        guard !Task.isCancelled, !life.ephemeral, !academic.isExample, academic.restored else { return }
         if academic.isSignedIn || life.power != nil {
             let center = UNUserNotificationCenter.current()
             if await center.notificationSettings().authorizationStatus == .notDetermined {
                 _ = try? await center.requestAuthorization(options: [.alert, .sound])
             }
         }
+        guard !Task.isCancelled else { return }
         let first = !started
         started = true
         var entering = true
@@ -59,6 +60,7 @@ final class RefreshCoordinator {
         running = true
         defer { running = false }
         await academic.restore()
+        guard !academic.isExample else { return }
         guard academic.restored else { failure = "无法读取本机账户"; return }
         attempted = .now
         let user = academic.username

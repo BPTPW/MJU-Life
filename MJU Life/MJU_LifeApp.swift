@@ -1,13 +1,19 @@
 import SwiftUI
 import BackgroundTasks
+import UserNotifications
 
 @main
 struct MJU_LifeApp: App {
     @State private var academic: AcademicStore
     @State private var life: LifeStore
-    @State private var navigation = CampusNavigation()
+    @State private var navigation: CampusNavigation
+    private let router: NotificationRouter
 
     init() {
+        let navigation = CampusNavigation()
+        _navigation = State(initialValue: navigation)
+        router = NotificationRouter(navigation: navigation)
+        UNUserNotificationCenter.current().delegate = router
         let academic = AcademicStore()
         #if DEBUG
             let demo = ProcessInfo.processInfo.arguments.contains("--mju-example")

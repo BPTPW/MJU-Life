@@ -21,7 +21,7 @@ extension AcademicClient {
             let index = "cjcx/cjcx_cxDgXscj.html?gnmkdm=N305005&layout=default"
             _ = try await client.school(index, referer: "xtgl/index_initMenu.html")
             let rows = try await client.pages(path: "cjcx/cjcx_cxXsgrcj.html?gnmkdm=N305000",
-                                              referer: index, term: term, fields: [("kcmc", "")])
+                                              referer: index, term: term, fields: [("kcmc", "")], gradeQuery: true)
             return try rows.map(Grade.init)
         }
     }

@@ -134,7 +134,7 @@ struct SettingsPage: View {
         .campusFeedback(.selection, trigger: appearance)
         .campusFeedback(.error, trigger: failedSync)
         .confirmationDialog(
-            "退出后将清除本机保存的学号、密码和教务数据。独立的生活服务设置会保留。",
+            "退出后将清除本机保存的学号、密码、教务数据、学工消息与紧急联系人。独立的生活服务设置会保留。",
             isPresented: $confirmLogout,
             titleVisibility: .visible
         ) {
@@ -144,7 +144,7 @@ struct SettingsPage: View {
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text("课表和考试来自学校教务系统。余电由微后勤提供，洗衣与直饮水数据由小依和亚都提供。")
+                        Text("课表、考试和成绩来自学校教务系统，消息和申请来自学工系统。余电由微后勤提供，洗衣与直饮水数据由小依和亚都提供。")
                         Link(
                             "Mju-tool · 校园目录",
                             destination: URL(string: "https://github.com/Yun1uo-07/Mju-tool")!

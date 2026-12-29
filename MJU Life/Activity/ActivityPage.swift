@@ -6,7 +6,6 @@ struct ActivityPage: View {
     @Environment(LifeStore.self) private var life
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @State private var messages = false
     private var now: Date { navigation.now }
     private var today: [CampusEvent] {
         let events = ActivityPlanner.events(
@@ -18,6 +17,7 @@ struct ActivityPage: View {
     }
 
     var body: some View {
+        @Bindable var navigation = navigation
         let items = today
         let active = items.filter { $0.ongoing(now) }
         let next = items.filter { !$0.ongoing(now) }
@@ -39,14 +39,14 @@ struct ActivityPage: View {
                                 .background(Swatch.blue.fill, in: Capsule())
                         }
                     }
-                    Button { messages = true } label: {
+                    Button { navigation.messages = true } label: {
                         Image(systemName: "bell.fill").frame(width: 30, height: 36)
                     }
                     .buttonStyle(.glass).buttonBorderShape(.circle)
                     .accessibilityLabel("消息").accessibilityIdentifier("openMessages")
                 }
                 if academic.inbox.unread > 0 {
-                    Button { messages = true } label: {
+                    Button { navigation.messages = true } label: {
                         HStack(spacing: 10) {
                             Circle().fill(.red).frame(width: 9, height: 9)
                             Text("你有 \(academic.inbox.unread) 条未读消息").font(.subheadline.bold())
@@ -101,7 +101,7 @@ struct ActivityPage: View {
             await academic.updates.refresh(academic, life)
         }
         .toolbar(.hidden, for: .navigationBar)
-        .navigationDestination(isPresented: $messages) { MessageList() }
+        .navigationDestination(isPresented: $navigation.messages) { MessageList() }
     }
 
     private func cards(_ events: [CampusEvent]) -> some View {
