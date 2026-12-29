@@ -77,22 +77,18 @@ extension AcademicClient {
                fields: [(String, String)], gradeQuery: Bool = false) async throws -> [JSONMap]
     {
         var records: [JSONMap] = []
-        let pageSize = gradeQuery ? 500 : 100
+        let pageSize = gradeQuery ? 15 : 100
         for page in 1 ... 30 {
             let form = fields + [
                 ("xnm", String(term.year)), ("xqm", term.semester.rawValue),
                 ("_search", "false"), ("nd", String(Int(Date.now.timeIntervalSince1970 * 1000))),
                 ("queryModel.showCount", String(pageSize)),
                 ("queryModel.currentPage", String(page)),
-                ("queryModel.sortName", gradeQuery ? "" : " "), ("queryModel.sortOrder", "asc"),
-                ("time", String(page)),
+                ("queryModel.sortName", " "), ("queryModel.sortOrder", "asc"),
+                ("time", String(gradeQuery ? page - 1 : page)),
             ]
             let response = try await school(path, form: form, referer: referer)
-            let root: JSONMap
-            if gradeQuery, (try? CampusHTTP.json(response.body)) == nil {
-                let fallback = path + "&" + CampusHTTP.form(form)
-                root = try CampusHTTP.json(await school(fallback, referer: referer).body)
-            } else { root = try CampusHTTP.json(response.body) }
+            let root = try CampusHTTP.json(response.body)
             let table = [root, root["data"] as? JSONMap, root["result"] as? JSONMap]
                 .compactMap { $0 }
                 .first { $0["items"] is [JSONMap] }

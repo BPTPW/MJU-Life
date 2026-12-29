@@ -46,6 +46,22 @@ private actor StubCampus: HTTPTransport {
         case "xskbcx_cxXsgrkb.html":
             return reply(#"{"kbList":[{"kcmc":"课程","xqh_id":1,"xqj":3,"jc":"1-2节","zcd":"1-5周(单)","jxbsftkbj":1}],"sjkList":[{"kcmc":"实验","sfsjk":"1"}],"xsxx":{"XM":"同学"}}"#)
         case "xskbcx_cxRjc.html": return reply("[]")
+        case "cjcx_cxDgXscj.html":
+            #expect(request.httpMethod == "GET")
+            #expect(url.query == "gnmkdm=N305005&layout=default")
+            return reply("<html>OK</html>")
+        case "cjcx_cxXsgrcj.html":
+            #expect(request.httpMethod == "POST")
+            #expect(url.absoluteString == "http://jwgl.mju.edu.cn/jwglxt/cjcx/cjcx_cxXsgrcj.html?doType=query&gnmkdm=N305005")
+            #expect(request.value(forHTTPHeaderField: "Referer")?.hasSuffix("cjcx_cxDgXscj.html?gnmkdm=N305005&layout=default") == true)
+            let page = pages.count + 1
+            pages.append(page)
+            let fields = Set(body.components(separatedBy: "&"))
+            for pair in ["xnm=2026", "xqm=3", "sfzgcj=", "cxbkjgcj=", "kcbj=", "pkey=", "_search=false",
+                         "queryModel.currentPage=\(page)", "queryModel.showCount=15", "time=\(page - 1)"] {
+                #expect(fields.contains(pair))
+            }
+            return reply(#"{"totalPage":2,"items":[{"kcmc":"课程","jd":4,"xfjd":12,"jsxm":"任课老师"}]}"#)
         case "kscx_cxXsksxxIndex.html" where request.httpMethod == "POST":
             guard request.value(forHTTPHeaderField: "X-Requested-With") == "XMLHttpRequest",
                   body.contains("xnm=2026"), body.contains("xqm=3") else { return reply("", status: 400) }
@@ -77,6 +93,15 @@ struct AcademicClientTests {
         #expect(try CASPassword.encode("test-only", publicKey: key) ==
             "32ddc7a58c08a5d19177528867ce598e1f4d41d6dd212cbb9fa17e30f962254f7e51e6a4291291fb49e627f285f4c80f4465d7844eadd842c6c6a797b629f57a")
         #expect(throws: CampusError.self) { try CASPassword.encode("test", publicKey: [:]) }
+    }
+
+    @Test func gradeQueryAndDetails() async throws {
+        let server = StubCampus()
+        let rows = try await AcademicClient(transport: server).grades(demo, term: Term(year: 2026, semester: .autumn))
+        #expect(await server.pages == [1, 2])
+        #expect(rows.count == 2)
+        #expect(rows.first?.points == "4")
+        #expect(rows.first?.details?.map(\.value) == ["12", "任课老师"])
     }
 
     @Test func readScheduleAndRetryOnlyOnce() async throws {
