@@ -87,16 +87,12 @@ struct ContentView: View {
         .preferredColorScheme(appearance == 1 ? .light : appearance == 2 ? .dark : nil)
         .environment(\.locale, Locale(identifier: "zh_CN"))
         .environment(\.timeZone, CampusCalendar.calendar.timeZone)
-        .task(id: phase) {
+        .task(id: "\(phase)-\(automatic)-\(academic.username ?? "")-\(life.power?.room.roomID ?? "")") {
             guard phase == .active else { return }
             life.removeExpired(now: navigation.refreshTime())
-            await academic.restore()
-            await life.restoreToken()
-            while !Task.isCancelled {
-                await academic.automaticRefresh(enabled: automatic)
-                do { try await Task.sleep(for: .seconds(60)) } catch { return }
-            }
+            await academic.updates.foreground(academic, life)
         }
+        .onChange(of: automatic) { RefreshCoordinator.schedule(academic.inbox) }
         .task(id: deadline) {
             do { try await Task.sleep(for: .seconds(max(0.1, deadline.timeIntervalSinceNow))) }
             catch { return }

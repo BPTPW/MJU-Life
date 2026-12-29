@@ -1,4 +1,5 @@
 import SwiftUI
+import BackgroundTasks
 
 @main
 struct MJU_LifeApp: App {
@@ -31,6 +32,11 @@ struct MJU_LifeApp: App {
                 .environment(academic)
                 .environment(life)
                 .environment(navigation)
+        }
+        .backgroundTask(.appRefresh(RefreshCoordinator.identifier)) { [academic, life] in
+            guard await RefreshCoordinator.automatic else { return }
+            await RefreshCoordinator.schedule(academic.inbox)
+            await academic.updates.refresh(academic, life)
         }
     }
 }

@@ -7,7 +7,7 @@ final class AcademicStore {
     private let storage: StudentStorage
     @ObservationIgnored private var client = AcademicClient()
     @ObservationIgnored private var loginClient: AcademicClient?
-    @ObservationIgnored private var lastAutomaticAttempt: Date?
+    let updates = RefreshCoordinator()
     private var archive: StudentArchive?
     private(set) var student = AcademicClient(portal: .student)
 
@@ -44,14 +44,6 @@ final class AcademicStore {
             inbox.restore(owner: username, persistent: true)
             restored = true
         } catch { message = CampusError.localStorage.localizedDescription }
-    }
-
-    func automaticRefresh(enabled: Bool, now: Date = .now) async {
-        guard restored, !busy, isSignedIn, !isExample, !needsLogin, enabled else { return }
-        guard now.timeIntervalSince(lastAutomaticAttempt ?? .distantPast) >= 600,
-              now.timeIntervalSince(schedule?.fetchedAt ?? .distantPast) >= 3600 else { return }
-        lastAutomaticAttempt = now
-        await refresh()
     }
 
     var grades: [Grade]? { archive?.result.grades }
@@ -185,7 +177,6 @@ final class AcademicStore {
             message = nil
             captcha = nil
             needsLogin = false
-            lastAutomaticAttempt = nil
             isExample = false
         } catch { message = Self.explain(error) }
     }

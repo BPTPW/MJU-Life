@@ -6,6 +6,7 @@ struct ActivityPage: View {
     @Environment(LifeStore.self) private var life
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var messages = false
     private var now: Date { navigation.now }
     private var today: [CampusEvent] {
         let events = ActivityPlanner.events(
@@ -38,6 +39,22 @@ struct ActivityPage: View {
                                 .background(Swatch.blue.fill, in: Capsule())
                         }
                     }
+                    Button { messages = true } label: {
+                        Image(systemName: "bell.fill").frame(width: 30, height: 36)
+                    }
+                    .buttonStyle(.glass).buttonBorderShape(.circle)
+                    .accessibilityLabel("消息").accessibilityIdentifier("openMessages")
+                }
+                if academic.inbox.unread > 0 {
+                    Button { messages = true } label: {
+                        HStack(spacing: 10) {
+                            Circle().fill(.red).frame(width: 9, height: 9)
+                            Text("你有 \(academic.inbox.unread) 条未读消息").font(.subheadline.bold())
+                                .contentTransition(.numericText())
+                            Spacer()
+                            Image(systemName: "chevron.right").font(.caption.bold())
+                        }.padding(16).foregroundStyle(Swatch.blue.ink).campusCard(Swatch.blue.fill, radius: 17)
+                    }.buttonStyle(.plain)
                 }
                 if !active.isEmpty { cards(active) }
                 if !next.isEmpty {
@@ -81,9 +98,10 @@ struct ActivityPage: View {
         .foregroundStyle(Color.ink)
         .refreshable {
             navigation.refreshTime()
-            if !academic.needsLogin { await academic.refresh() }
+            await academic.updates.refresh(academic, life)
         }
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $messages) { MessageList() }
     }
 
     private func cards(_ events: [CampusEvent]) -> some View {

@@ -15,40 +15,7 @@ struct ApplicationSheet: View {
     @State private var submitted = false
 
     var body: some View {
-        Form {
-            if let row {
-                Section("办理进度") {
-                    LabeledContent("状态", value: row.statusTitle)
-                    LabeledContent("申请时间", value: row.created)
-                    if !row.stage.isEmpty { LabeledContent("当前环节", value: row.stage) }
-                    if !row.ended.isEmpty { LabeledContent("办结时间", value: row.ended) }
-                }
-            }
-            if let issue { Text(issue).foregroundStyle(.red) }
-            if busy { ProgressView() }
-            if let form {
-                if row == nil && !form.supported {
-                    Text("本次登记包含学校专用控件或联动规则，请在学校表单中填写。")
-                } else {
-                    Section(row == nil ? "填写申请" : "申请详情") {
-                        ForEach(form.fields) { field in
-                            if field.id == "qjsqBeforeTip" && !field.display.isEmpty {
-                                Text(field.display).font(.subheadline)
-                            } else if !field.hidden {
-                                if row == nil && field.editable {
-                                    ApplicationInput(field: field, value: $values[field.id, default: field.value])
-                                } else if !field.display.isEmpty {
-                                    LabeledContent(field.label, value: field.display).textSelection(.enabled)
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-            if !busy && !submitted && (issue != nil || (row == nil && form?.supported == false)) {
-                Button("打开学校原表单") { official = true }
-            }
-        }
+        content
         .disabled(busy)
         .scrollContentBackground(.hidden).background(Color.canvas)
         .navigationTitle(row == nil ? "新建" + service.title : "申请详情")
@@ -76,6 +43,47 @@ struct ApplicationSheet: View {
                     .toolbar { Button("完成") { official = false; dismiss() } }
             }
         }
+    }
+
+    private var content: some View {
+        Form {
+            if let row {
+                Section("办理进度") {
+                    LabeledContent("状态", value: row.statusTitle)
+                    LabeledContent("申请时间", value: row.created)
+                    if !row.stage.isEmpty { LabeledContent("当前环节", value: row.stage) }
+                    if !row.ended.isEmpty { LabeledContent("办结时间", value: row.ended) }
+                }
+            }
+            if let issue { Text(issue).foregroundStyle(.red) }
+            if busy { ProgressView() }
+            if let form {
+                if row == nil && !form.supported {
+                    Text("本次登记包含学校专用控件或联动规则，请在学校表单中填写。")
+                } else {
+                    Section(row == nil ? "填写申请" : "申请详情") {
+                        ForEach(form.fields) { field in
+                            if field.id == "qjsqBeforeTip" && !field.display.isEmpty {
+                                Text(field.display).font(.subheadline)
+                            } else if !field.hidden {
+                                if row == nil && field.editable {
+                                    ApplicationInput(field: field, value: input(field))
+                                } else if !field.display.isEmpty {
+                                    LabeledContent(field.label, value: field.display).textSelection(.enabled)
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            if !busy && !submitted && (issue != nil || (row == nil && form?.supported == false)) {
+                Button("打开学校原表单") { official = true }
+            }
+        }
+    }
+
+    private func input(_ field: StudentField) -> Binding<String> {
+        Binding(get: { values[field.id] ?? field.value }, set: { values[field.id] = $0 })
     }
 
     private func load() async {
