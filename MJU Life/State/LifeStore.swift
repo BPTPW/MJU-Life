@@ -14,7 +14,7 @@ final class LifeStore {
     private let vault: KeychainStore
     private let file = ProtectedFile<Archive>(name: "life.json")
     private var archive = Archive()
-    private let ephemeral: Bool
+    let ephemeral: Bool
     #if DEBUG
         private var simulatedRuns: [LaundryRun]?
 
@@ -58,6 +58,50 @@ final class LifeStore {
             archive = saved
             removeExpired(now: .now)
         }
+    }
+
+    func binding(water: Bool) async throws -> AccountBinding? {
+        guard !ephemeral, let data = try await vault.data(for: water ? .water : .xiaoyi) else { return nil }
+        return try JSONDecoder().decode(AccountBinding.self, from: data)
+    }
+
+    func unbind(water: Bool) async throws {
+        guard !ephemeral else { return }
+        try await vault.remove(water ? .water : .xiaoyi)
+        if !water { replaceLaundry([]) }
+    }
+
+    private func replaceLaundry(_ runs: [LaundryRun]) {
+        let previous = archive.runs
+        archive.runs.removeAll { $0.machine?.hasPrefix("xiaoyi:") == true }
+        for var run in runs where !archive.runs.contains(where: { $0.machine == run.machine }) {
+            if let old = previous.first(where: { $0.machine == run.machine }) { run.id = old.id }
+            archive.runs.append(run)
+        }
+        persist()
+    }
+
+    func refreshLaundry() async {
+        guard let binding = try? await binding(water: false) else { return }
+        _ = try? await account(binding, water: false)
+    }
+
+    func account(_ binding: AccountBinding, water: Bool, new: Bool = false) async throws -> AccountSummary {
+        guard !ephemeral else { throw CampusError.localStorage }
+        if water {
+            let summary = try await services.waterAccount(binding)
+            if new { try await vault.save(JSONEncoder().encode(binding), for: .water) }
+            return summary
+        }
+        let active = new ? binding : try await services.signIn(binding)
+        try Task.checkCancellation()
+        if !new, try await self.binding(water: false)?.secret != binding.secret { throw CancellationError() }
+        try await vault.save(JSONEncoder().encode(active), for: .xiaoyi)
+        let summary = try await services.laundryAccount(active)
+        if let runs = summary.running, try await self.binding(water: false)?.secret == active.secret {
+            replaceLaundry(runs)
+        }
+        return summary
     }
 
     func restoreToken() async {

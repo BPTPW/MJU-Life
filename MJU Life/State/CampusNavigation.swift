@@ -3,7 +3,7 @@ import SwiftUI
 enum MainTab: Hashable { case activity, study, life, settings }
 
 enum Destination: Identifiable {
-    case login, term, timer, power, washer
+    case login, term, timer, power, washer, xiaoyi, water
     case courses([Course]), exam(Exam), run(LaundryRun)
 
     var id: String {
@@ -13,6 +13,8 @@ enum Destination: Identifiable {
         case .timer: "timer"
         case .power: "power"
         case .washer: "washer"
+        case .xiaoyi: "xiaoyi"
+        case .water: "water"
         case let .courses(rows): "courses" + rows.map(\.id).joined()
         case let .exam(exam): "exam" + exam.id
         case let .run(run): "run" + run.id.uuidString

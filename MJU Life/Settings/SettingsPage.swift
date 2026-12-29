@@ -144,7 +144,7 @@ struct SettingsPage: View {
             NavigationStack {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 18) {
-                        Text("课表和考试来自学校教务系统。余电由微后勤提供，洗烘状态由乐爽提供。")
+                        Text("课表和考试来自学校教务系统。余电由微后勤提供，洗衣与直饮水数据由小依和亚都提供。")
                         Link(
                             "Mju-tool · 校园目录",
                             destination: URL(string: "https://github.com/Yun1uo-07/Mju-tool")!

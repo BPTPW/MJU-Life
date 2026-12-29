@@ -14,7 +14,6 @@ struct LifePage: View {
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("powerEntry")
                 VStack(alignment: .leading, spacing: 12) {
-                    Text("洗衣与烘干").font(.title3.bold())
                     VStack(spacing: 0) {
                         ServiceRow(
                             title: "洗烘计时",
@@ -25,13 +24,11 @@ struct LifePage: View {
                             navigation.destination = .timer
                         }
                         Divider().padding(.leading, 74)
-                        ServiceRow(title: "乐爽设备",
-                                   description: life.selectedMachine
-                                       .isEmpty ? "按楼层或设备号查询" : "上次查询 · \(life.selectedMachine)",
-                                   symbol: "washer.fill", color: .blue)
-                        {
-                            navigation.destination = .washer
-                        }
+                        ServiceRow(title: "小依洗衣机", description: "账户余额、洗衣记录与剩余时间",
+                                   symbol: "washer.fill", color: .blue) { navigation.destination = .xiaoyi }
+                        Divider().padding(.leading, 74)
+                        ServiceRow(title: "亚都直饮水", description: "钱包余额与最近流水",
+                                   symbol: "drop.fill", color: .blue) { navigation.destination = .water }
                     }.campusCard()
                     ForEach(life.runs.filter { $0.interval.end > navigation.now }) { run in
                         Button { navigation.destination = .run(run) } label: {

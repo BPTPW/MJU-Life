@@ -110,6 +110,8 @@ struct ContentView: View {
         case .timer: TimerView()
         case .power: PowerView()
         case .washer: WasherView()
+        case .xiaoyi: AccountPage(water: false)
+        case .water: AccountPage(water: true)
         case let .courses(courses): AcademicDetail(courses: courses)
         case let .exam(exam): AcademicDetail(exam: exam)
         case let .run(run): RunDetail(run: run)
