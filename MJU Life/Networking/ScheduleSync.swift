@@ -15,10 +15,17 @@ extension AcademicClient {
         }
     }
 
+    nonisolated static func resolveTerm(requested: Term?, options: AcademicOptions?, current: Term) -> Term {
+        if let requested { return requested }
+        guard let options, !options.contains(current) else { return current }
+        return options.selected ?? current
+    }
+
     private func fetchSchedule(requested: Term?) async throws -> SyncResult {
         let index = try await school(Self.courseIndex, referer: "xtgl/index_initMenu.html")
         let options = AcademicOptions.parse(index.html)
-        let term = requested ?? options?.selected ?? Term.current()
+        // The form may already default to next semester during pre-registration.
+        let term = Self.resolveTerm(requested: requested, options: options, current: .current())
         if let options, !options.contains(term) {
             throw CampusError.malformed("教务系统尚未开放该学期，请选择其他学期。")
         }

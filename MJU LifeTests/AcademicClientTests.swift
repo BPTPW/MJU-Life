@@ -61,6 +61,16 @@ private actor StubCampus: HTTPTransport {
 struct AcademicClientTests {
     let demo = Credentials(username: "sample", password: "test-only")
 
+    @Test func preferCalendarOverPreRegistrationDefault() {
+        let current = Term(year: 2026, semester: .autumn)
+        let future = Term(year: 2026, semester: .spring)
+        let options = AcademicOptions(years: [2026], semesters: [.autumn, .spring], selected: future)
+        #expect(AcademicClient.resolveTerm(requested: nil, options: options, current: current) == current)
+        #expect(AcademicClient.resolveTerm(requested: future, options: options, current: current) == future)
+        #expect(AcademicClient.resolveTerm(requested: nil, options: options,
+                                           current: Term(year: 2027, semester: .autumn)) == future)
+    }
+
     @Test func passwordInteroperability() throws {
         let key: JSONMap = ["modulus": String(repeating: "f", count: 128), "exponent": "10001"]
         // Output from the supplied synchronization project's public-key routine, using a synthetic key.
@@ -72,7 +82,7 @@ struct AcademicClientTests {
     @Test func readScheduleAndRetryOnlyOnce() async throws {
         let server = StubCampus()
         let client = AcademicClient(transport: server)
-        let result = try await client.sync(demo)
+        let result = try await client.sync(demo, term: Term(year: 2026, semester: .autumn))
         #expect(await server.validForm)
         #expect(await server.pages == [1, 2])
         #expect(result.options?.semesters == [.autumn, .spring])
@@ -94,7 +104,7 @@ struct AcademicClientTests {
         let client = AcademicClient(transport: server)
         await #expect(throws: CaptchaRequired.self) { try await client.sync(demo) }
         #expect(await server.logins == 0)
-        _ = try await client.sync(demo, code: "1234")
+        _ = try await client.sync(demo, term: Term(year: 2026, semester: .autumn), code: "1234")
         #expect(await server.logins == 1)
     }
 
