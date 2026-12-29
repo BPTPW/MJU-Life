@@ -9,7 +9,8 @@ struct MessageList: View {
     var body: some View {
         let inbox = academic.inbox
         let rows = inbox.messages.filter { selected == "全部" || $0.category.rawValue == selected }
-        let tabs = CampusTabs(labels: ["全部"] + CampusMessage.Category.allCases.map(\.rawValue), value: $selected)
+        let tabs = CampusTabs(
+            labels: ["全部"] + CampusMessage.Category.allCases.map(\.rawValue), value: $selected)
         VStack(spacing: 4) {
             ViewThatFits {
                 tabs.fixedSize()
@@ -24,8 +25,12 @@ struct MessageList: View {
                         ContentUnavailableView("暂无消息", systemImage: "tray", description: Text("下拉刷新校园数据"))
                     }
                     ForEach(rows) { item in
-                        Button { inbox.read(item.id) } label: { MessageCard(message: item) }
-                            .buttonStyle(.plain)
+                        Button {
+                            inbox.read(item.id)
+                        } label: {
+                            MessageCard(message: item)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }.padding(18).animation(.campus(reduce), value: selected)
             }
@@ -78,8 +83,9 @@ struct MessageCard: View {
 }
 
 #if DEBUG
-#Preview { NavigationStack { MessageList() }.exampleEnvironment() }
-#Preview {
-    MessageCard(message: CampusMessage(category: .power, title: "电量预警", body: "宿舍剩余 28 度，请及时充值。")).padding()
-}
+    #Preview { NavigationStack { MessageList() }.exampleEnvironment() }
+    #Preview {
+        MessageCard(message: CampusMessage(category: .power, title: "电量预警", body: "宿舍剩余 28 度，请及时充值。"))
+            .padding()
+    }
 #endif

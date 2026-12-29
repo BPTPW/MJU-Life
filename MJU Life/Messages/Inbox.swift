@@ -11,8 +11,9 @@ nonisolated struct PowerThreshold: Codable {
         room = reading.room
         low = reading.remaining <= 30
         guard notify else { return nil }
-        return CampusMessage(category: .power, title: "电量预警",
-                             body: "\(reading.room.name) 剩余 \(reading.remaining.formatted()) 度，请及时充值。")
+        return CampusMessage(
+            category: .power, title: "电量预警",
+            body: "\(reading.room.name) 剩余 \(reading.remaining.formatted()) 度，请及时充值。")
     }
 }
 
@@ -72,8 +73,7 @@ final class Inbox {
             save()
             return
         }
-        if let message = archive.threshold.check(reading) { append([message]) }
-        else { save() }
+        if let message = archive.threshold.check(reading) { append([message]) } else { save() }
     }
 
     func receive(_ notices: [StudentNotice]) {
@@ -84,8 +84,10 @@ final class Inbox {
         for notice in notices {
             let id = "student-" + notice.id
             if known.insert(id).inserted {
-                fresh.append(CampusMessage(id: id, category: .student, title: notice.title,
-                                           body: notice.text, date: notice.date, unread: notice.unread))
+                fresh.append(
+                    CampusMessage(
+                        id: id, category: .student, title: notice.title,
+                        body: notice.text, date: notice.date, unread: notice.unread))
             } else if !notice.unread, let index = archive.messages.firstIndex(where: { $0.id == id }) {
                 archive.messages[index].unread = false
             }
@@ -104,13 +106,16 @@ final class Inbox {
             content.body = item.body.isEmpty ? item.category.rawValue + "有新消息" : item.body
             content.sound = .default
             content.userInfo = ["inbox": item.id]
-            UNUserNotificationCenter.current().add(.init(identifier: item.id, content: content, trigger: nil)) { _ in }
+            UNUserNotificationCenter.current().add(.init(identifier: item.id, content: content, trigger: nil))
+            { _ in }
         }
     }
 
     private func save() {
         guard persistent else { return }
-        do { try file.write(archive); error = nil }
-        catch { self.error = "消息未能存入本机。" }
+        do {
+            try file.write(archive)
+            error = nil
+        } catch { self.error = "消息未能存入本机。" }
     }
 }

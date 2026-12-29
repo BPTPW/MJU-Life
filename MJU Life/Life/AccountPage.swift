@@ -22,7 +22,9 @@ struct AccountPage: View {
                 Section("已绑定") {
                     Text(phone)
                     if let summary {
-                        ForEach(summary.fields.filter { !$0.isEmpty }.enumerated(), id: \.offset) { _, text in Text(text) }
+                        ForEach(summary.fields.filter { !$0.isEmpty }.enumerated(), id: \.offset) { _, text in
+                            Text(text)
+                        }
                     }
                     Button("刷新") { Task { await reload() } }
                     Button("解除绑定", role: .destructive) {
@@ -55,23 +57,37 @@ struct AccountPage: View {
                             Button {
                                 Task { await perform { try await challenge() } }
                             } label: {
-                                if let image { Image(uiImage: image).resizable().scaledToFit().frame(width: 110, height: 44) }
-                                else { Text("获取图片") }
+                                if let image {
+                                    Image(uiImage: image).resizable().scaledToFit().frame(
+                                        width: 110, height: 44)
+                                } else {
+                                    Text("获取图片")
+                                }
                             }
                         }
                         if sms {
                             Button(sent ? "重新发送" : "发送短信验证码") {
-                                Task { await perform {
-                                    try await api.sendCode(phone: phone, uuid: uuid, captcha: captcha)
-                                    sent = true
-                                } }
+                                Task {
+                                    await perform {
+                                        try await api.sendCode(phone: phone, uuid: uuid, captcha: captcha)
+                                        sent = true
+                                    }
+                                }
                             }.disabled(life.ephemeral || phone.count != 11 || captcha.isEmpty || image == nil)
-                            TextField("短信验证码", text: $secret).textContentType(.oneTimeCode).keyboardType(.numberPad)
-                        } else { SecureField("小依密码", text: $secret) }
+                            TextField("短信验证码", text: $secret).textContentType(.oneTimeCode).keyboardType(
+                                .numberPad)
+                        } else {
+                            SecureField("小依密码", text: $secret)
+                        }
                     }
                     Button("登录并绑定") { Task { await bind() } }
-                        .disabled(life.ephemeral || phone.count != 11 || !phone.allSatisfy(\.isNumber) || secret.isEmpty ||
-                                  (water ? (Int(secret) ?? 0) <= 0 : (sms ? !sent : image == nil || captcha.isEmpty)))
+                        .disabled(
+                            life.ephemeral || phone.count != 11 || !phone.allSatisfy(\.isNumber)
+                                || secret.isEmpty
+                                || (water
+                                    ? (Int(secret) ?? 0) <= 0
+                                    : (sms ? !sent : image == nil || captcha.isEmpty))
+                        )
                 }
             }
             if busy { ProgressView() }
@@ -79,7 +95,9 @@ struct AccountPage: View {
             if let summary {
                 Section(water ? "最近流水" : "洗衣记录") {
                     if summary.history.isEmpty { Text("暂无记录") }
-                    ForEach(summary.history.enumerated(), id: \.offset) { _, text in Text(text).font(.subheadline) }
+                    ForEach(summary.history.enumerated(), id: \.offset) { _, text in
+                        Text(text).font(.subheadline)
+                    }
                 }
             }
         }
@@ -94,8 +112,7 @@ struct AccountPage: View {
         busy = true
         defer { busy = false }
         errorText = nil
-        do { try await work() }
-        catch { errorText = AcademicStore.explain(error) }
+        do { try await work() } catch { errorText = AcademicStore.explain(error) }
     }
 
     private func challenge() async throws {
@@ -113,7 +130,9 @@ struct AccountPage: View {
                 phone = binding.phone
                 bound = true
                 summary = try await life.account(binding, water: water)
-            } else if !water && !life.ephemeral { try await challenge() }
+            } else if !water && !life.ephemeral {
+                try await challenge()
+            }
         }
     }
 
@@ -121,8 +140,9 @@ struct AccountPage: View {
         await perform {
             var binding = AccountBinding(phone: phone, secret: water ? secret : "")
             if !water {
-                binding = try await api.signIn(binding, uuid: uuid, captcha: captcha,
-                                               password: sms ? "" : secret, sms: sms ? secret : "")
+                binding = try await api.signIn(
+                    binding, uuid: uuid, captcha: captcha,
+                    password: sms ? "" : secret, sms: sms ? secret : "")
             }
             defer { secret = "" }
             summary = try await life.account(binding, water: water, new: true)
@@ -132,5 +152,5 @@ struct AccountPage: View {
 }
 
 #if DEBUG
-#Preview { NavigationStack { AccountPage(water: false) }.exampleEnvironment() }
+    #Preview { NavigationStack { AccountPage(water: false) }.exampleEnvironment() }
 #endif

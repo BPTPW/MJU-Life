@@ -17,9 +17,12 @@ struct GradeList: View {
                         HStack {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(grade.title).font(.headline)
-                                Text([grade.code, grade.category, grade.assessment]
-                                    .filter { !$0.isEmpty }.joined(separator: " · "))
-                                Text("学分 \(grade.credits.isEmpty ? "—" : grade.credits)   绩点 \(grade.points.isEmpty ? "—" : grade.points)")
+                                Text(
+                                    [grade.code, grade.category, grade.assessment]
+                                        .filter { !$0.isEmpty }.joined(separator: " · "))
+                                Text(
+                                    "学分 \(grade.credits.isEmpty ? "—" : grade.credits)   绩点 \(grade.points.isEmpty ? "—" : grade.points)"
+                                )
                             }
                             .font(.subheadline)
                             Spacer()
@@ -27,7 +30,9 @@ struct GradeList: View {
                                 .font(.title2.bold()).foregroundStyle(Color.cobalt)
                         }.padding(18).campusCard()
                     }
-                } else if academic.isExample { Text("示例未包含成绩") }
+                } else if academic.isExample {
+                    Text("示例未包含成绩")
+                }
             }.padding(18)
         }
         .task(id: term.id) { await academic.loadGrades() }
@@ -36,5 +41,5 @@ struct GradeList: View {
 }
 
 #if DEBUG
-#Preview { GradeList(term: .current()).exampleEnvironment() }
+    #Preview { GradeList(term: .current()).exampleEnvironment() }
 #endif

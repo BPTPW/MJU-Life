@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+
 @testable import MJU_Life
 
 struct CampusUpdatesTests {
@@ -7,16 +8,18 @@ struct CampusUpdatesTests {
 
     @Test func weeklyChangesPairInOrder() {
         func schedule(_ weeks: [Int]) -> AcademicSchedule {
-            AcademicSchedule(term: term, fetchedAt: .now, courses: [
-                Course(title: "物理", slot: CourseSlot(weekday: 2, first: 3, last: 4, weeks: weeks))
-            ])
+            AcademicSchedule(
+                term: term, fetchedAt: .now,
+                courses: [
+                    Course(title: "物理", slot: CourseSlot(weekday: 2, first: 3, last: 4, weeks: weeks))
+                ])
         }
-        let rows = ScheduleChanges.messages(from: schedule([5,9,2,1]), to: schedule([9,4,3]))
+        let rows = ScheduleChanges.messages(from: schedule([5, 9, 2, 1]), to: schedule([9, 4, 3]))
         #expect(rows.count == 3)
         #expect(rows[0].body.contains("原　第 1 周") && rows[0].body.contains("现　第 3 周"))
         #expect(rows[1].body.contains("原　第 2 周") && rows[1].body.contains("现　第 4 周"))
         #expect(rows[2].title == "课程移除 · 物理" && rows[2].body.contains("第 5 周"))
-        #expect(ScheduleChanges.messages(from: schedule([1,2]), to: schedule([2,1])).isEmpty)
+        #expect(ScheduleChanges.messages(from: schedule([1, 2]), to: schedule([2, 1])).isEmpty)
         #expect(ScheduleChanges.messages(from: nil, to: schedule([3])).isEmpty)
         var spring = schedule([3])
         spring.term = Term(year: 2026, semester: .spring)
@@ -29,8 +32,9 @@ struct CampusUpdatesTests {
         let c = Exam(title: "考试C", timeText: "待定", interval: nil)
         var updated = a
         updated.seat = "15"
-        let changes = ScheduleChanges.messages(from: .init(term: term, fetchedAt: .now, exams: [a,b]),
-                                              to: .init(term: term, fetchedAt: .now, exams: [updated,c]))
+        let changes = ScheduleChanges.messages(
+            from: .init(term: term, fetchedAt: .now, exams: [a, b]),
+            to: .init(term: term, fetchedAt: .now, exams: [updated, c]))
         #expect(changes.map(\.title) == ["考试调整 · 考试A", "考试移除 · 考试B", "新增考试 · 考试C"])
         let grade = try Grade(["kcbmc": "体育", "zscj": "通过", "xf": 2])
         #expect(grade.score == "通过" && grade.credits == "2")
@@ -53,7 +57,9 @@ struct CampusUpdatesTests {
 
     @Test @MainActor func inboxAndWindow() throws {
         let box = Inbox()
-        let row = try StudentNotice(["id": 1, "status": 0, "content": "请假结果", "relationData": ["FBNR": "<p>已通过</p>"]])
+        let row = try StudentNotice([
+            "id": 1, "status": 0, "content": "请假结果", "relationData": ["FBNR": "<p>已通过</p>"],
+        ])
         box.receive([row, row])
         #expect(box.unread == 1)
         #expect(box.messages.first?.body == "已通过")
@@ -63,23 +69,29 @@ struct CampusUpdatesTests {
         let now = Date.now
         box.watchApplications(true, now: now)
         #expect(RefreshCoordinator.interval(fastUntil: box.fastUntil, now: now) == 900)
-        #expect(RefreshCoordinator.interval(fastUntil: box.fastUntil, now: now.addingTimeInterval(43200)) == 3600)
+        #expect(
+            RefreshCoordinator.interval(fastUntil: box.fastUntil, now: now.addingTimeInterval(43200)) == 3600)
         box.watchApplications(false)
         #expect(box.fastUntil == nil)
     }
 
     @Test func submissionUsesEditableFields() throws {
         let fields: [JSONMap] = [
-            ["fieldCode":"xh","defaultValue":"example", "hidden":true],
-            ["fieldCode":"ks|js","fieldName":"时间","editType":"datetimerange","editable":true,"rules":[["required":true]]],
-            ["fieldCode":"tel","fieldName":"紧急联系人联系方式","editable":true],
-            ["fieldCode":"TIP-1","defaultValue":"tip"]
+            ["fieldCode": "xh", "defaultValue": "example", "hidden": true],
+            [
+                "fieldCode": "ks|js", "fieldName": "时间", "editType": "datetimerange", "editable": true,
+                "rules": [["required": true]],
+            ],
+            ["fieldCode": "tel", "fieldName": "紧急联系人联系方式", "editable": true],
+            ["fieldCode": "TIP-1", "defaultValue": "tip"],
         ]
-        let data: JSONMap = ["groupFields":[["fields":fields]], "saveUrl":"/bizFlow/apply/{bizCode}.zf|JSON"]
+        let data: JSONMap = [
+            "groupFields": [["fields": fields]], "saveUrl": "/bizFlow/apply/{bizCode}.zf|JSON",
+        ]
         let form = try StudentForm(data, service: .leave)
         #expect(form.sendJSON && form.supported)
         #expect(throws: CampusError.self) { try form.payload([:]) }
-        let body = try form.payload(["ks|js":"2026-06-02 09:00:00~2026-06-02 16:00:00","xh":"changed"])
+        let body = try form.payload(["ks|js": "2026-06-02 09:00:00~2026-06-02 16:00:00", "xh": "changed"])
         #expect(body["ks"] == "2026-06-02 09:00:00" && body["js"] == "2026-06-02 16:00:00")
         #expect(body["TIP-1"] == nil && body["xh"] == "example")
         #expect(form.fields[2].emergency == "phone")
@@ -100,7 +112,9 @@ private actor ServiceTransport: HTTPTransport {
         switch url.lastPathComponent {
         case "login":
             #expect(url.query?.contains("check.zf") == true)
-            return .init(url: url, status: 302, body: Data(), location: CampusHTTP.student.appending(path: "teacher/xtgl/index/check.zf").absoluteString)
+            return .init(
+                url: url, status: 302, body: Data(),
+                location: CampusHTTP.student.appending(path: "teacher/xtgl/index/check.zf").absoluteString)
         case "check.zf": return ok("ok")
         case "getCurrentUser.zf": return ok(#"{"code":0,"data":{"yhm":"sample"}}"#)
         case "list.zf":
@@ -109,14 +123,19 @@ private actor ServiceTransport: HTTPTransport {
         case "applylist.zf":
             #expect(body.contains("bizCodes=qjsq"))
             if body.contains("underway") {
-                return ok(#"{"code":0,"data":{"rows":[{"ID":"a","CREATE_TIME":"2026-03-01","FLOW_STATUS":"underway"}]}}"#)
+                return ok(
+                    #"{"code":0,"data":{"rows":[{"ID":"a","CREATE_TIME":"2026-03-01","FLOW_STATUS":"underway"}]}}"#
+                )
             }
-            return ok(#"{"code":0,"data":{"rows":[{"ID":"b","CREATE_TIME":"2026-02-01","FLOW_STATUS":"finish"}]}}"#)
+            return ok(
+                #"{"code":0,"data":{"rows":[{"ID":"b","CREATE_TIME":"2026-02-01","FLOW_STATUS":"finish"}]}}"#)
         case "qjsq.zf" where url.path.contains("bizDef"):
             return ok(#"{"code":0,"data":{"formCode":"qjsq"}}"#)
         case "default.zf":
             #expect(url.query == "dataId=xsxx")
-            return ok(#"{"code":0,"data":{"groupFields":[{"fields":[{"fieldCode":"sy","editable":true}]}],"saveUrl":"/bizFlow/apply/{bizCode}.zf"}}"#)
+            return ok(
+                #"{"code":0,"data":{"groupFields":[{"fields":[{"fieldCode":"sy","editable":true}]}],"saveUrl":"/bizFlow/apply/{bizCode}.zf"}}"#
+            )
         case "qjsq.zf":
             #expect(body == "sy=test")
             return ok(#"{"code":-3,"msg":"未登录"}"#)
@@ -124,12 +143,15 @@ private actor ServiceTransport: HTTPTransport {
             #expect(request.value(forHTTPHeaderField: "token") == "sample")
             return ok(#"{"success":1,"rsObj":{"remainMoney":3.5}}"#)
         case "getOperList2":
-            return ok(#"{"success":1,"rsObj":[{"deviceName":"1","defineUseStatusDetail":"洗衣中"},{"deviceName":"2","defineUseStatusDetail":"已完成","endTime":""}]}"#)
+            return ok(
+                #"{"success":1,"rsObj":[{"deviceName":"1","defineUseStatusDetail":"洗衣中"},{"deviceName":"2","defineUseStatusDetail":"已完成","endTime":""}]}"#
+            )
         case "getDevice":
             #expect(body == "deviceName=1")
             return ok(#"{"success":1,"rsObj":{"status":"02","leftMinutes":"20"}}"#)
         case "getRecharges", "getLogs":
-            return ok(matched ? #"{"data":[{"uid":"11","mobile":"example","school":"校园"}]}"# : #"{"data":[]}"#)
+            return ok(
+                matched ? #"{"data":[{"uid":"11","mobile":"example","school":"校园"}]}"# : #"{"data":[]}"#)
         case "walletLogs": return ok(#"{"data":[{"money":0.2,"balance":8.8}]}"#)
         default: throw URLError(.badServerResponse)
         }
@@ -147,7 +169,7 @@ extension CampusUpdatesTests {
         #expect(rows.map(\.active) == [true, false])
         let form = try await client.applicationForm(credentials, service: .leave)
         await #expect(throws: CampusError.expired) {
-            try await client.submitApplication(credentials, form: form, values: ["sy":"test"])
+            try await client.submitApplication(credentials, form: form, values: ["sy": "test"])
         }
         let calls = await service.calls
         #expect(calls.count(where: { $0 == "qjsq.zf" }) == 2)

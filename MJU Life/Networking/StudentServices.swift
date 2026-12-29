@@ -1,7 +1,9 @@
 import Foundation
 
 nonisolated enum StudentService: String, Identifiable, Sendable {
-    case leave = "qjsq", vacation = "lxqxdj", checkIn
+    case leave = "qjsq"
+    case vacation = "lxqxdj"
+    case checkIn
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -21,8 +23,10 @@ nonisolated struct StudentApplication: Identifiable, Hashable {
     let id, instance, form, status, created, ended, stage: String
     var active: Bool { status == "underway" || status == "进行中" }
     var statusTitle: String {
-        ["underway": "进行中", "back": "退回", "wait": "待激活", "cg": "草稿",
-         "finish": "通过", "end": "不通过", "partFinish": "部分通过"][status] ?? "状态待确认"
+        [
+            "underway": "进行中", "back": "退回", "wait": "待激活", "cg": "草稿",
+            "finish": "通过", "end": "不通过", "partFinish": "部分通过",
+        ][status] ?? "状态待确认"
     }
 
     init(_ row: JSONMap) throws {
@@ -64,17 +68,21 @@ nonisolated struct StudentNotice: Sendable {
     }
 
     static func plain(_ html: String) -> String {
-        html.replacingOccurrences(of: "<(br|/p|/div)[^>]*>", with: "\n", options: [.regularExpression, .caseInsensitive])
-            .replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
-            .replacingOccurrences(of: "&nbsp;", with: " ")
-            .replacingOccurrences(of: "&amp;", with: "&")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        html.replacingOccurrences(
+            of: "<(br|/p|/div)[^>]*>", with: "\n", options: [.regularExpression, .caseInsensitive]
+        )
+        .replacingOccurrences(of: "<[^>]*>", with: "", options: .regularExpression)
+        .replacingOccurrences(of: "&nbsp;", with: " ")
+        .replacingOccurrences(of: "&amp;", with: "&")
+        .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 }
 
 extension AcademicClient {
-    private func studentPages(_ path: String, fields: [(String, String)] = [],
-                              post: Bool = false) async throws -> [JSONMap] {
+    private func studentPages(
+        _ path: String, fields: [(String, String)] = [],
+        post: Bool = false
+    ) async throws -> [JSONMap] {
         var result: [JSONMap] = []
         for index in 1...100 {
             let values = fields + [("showCount", "50"), ("currentPage", String(index))]
@@ -86,7 +94,9 @@ extension AcademicClient {
             if let total = Int(data.text("totalCount")) {
                 if result.count >= total { return result }
                 if rows.isEmpty { break }
-            } else if rows.count < 50 { return result }
+            } else if rows.count < 50 {
+                return result
+            }
         }
         throw CampusError.malformed("学工系统分页异常，请稍后重试。")
     }
@@ -97,11 +107,15 @@ extension AcademicClient {
         }
     }
 
-    func applications(_ credentials: Credentials, service: StudentService) async throws -> [StudentApplication] {
+    func applications(_ credentials: Credentials, service: StudentService) async throws
+        -> [StudentApplication]
+    {
         try await withSession(credentials) { client in
-            let active = try await client.studentPages("bizFlow/applylist.zf",
+            let active = try await client.studentPages(
+                "bizFlow/applylist.zf",
                 fields: [("bizCodes", service.rawValue), ("flowStatus", "underway,back,wait,cg")], post: true)
-            let finished = try await client.studentPages("bizFlow/applylist.zf",
+            let finished = try await client.studentPages(
+                "bizFlow/applylist.zf",
                 fields: [("bizCodes", service.rawValue), ("flowStatus", "finish,end,partFinish")], post: true)
             var seen = Set<String>()
             return try (active + finished).map(StudentApplication.init)
@@ -109,27 +123,39 @@ extension AcademicClient {
         }
     }
 
-    func applicationForm(_ credentials: Credentials, service: StudentService, row: StudentApplication? = nil) async throws -> StudentForm {
+    func applicationForm(_ credentials: Credentials, service: StudentService, row: StudentApplication? = nil)
+        async throws -> StudentForm
+    {
         try await withSession(credentials) { client in
             let biz = service.rawValue
             let definition = try await client.studentData("bizDef/get/\(biz).zf")
-            let formCode = row?.form.isEmpty == false ? row!.form : (definition["data"] as? JSONMap)?.text("formCode") ?? ""
+            let formCode =
+                row?.form.isEmpty == false
+                ? row!.form : (definition["data"] as? JSONMap)?.text("formCode") ?? ""
             guard formCode.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) != nil else {
                 throw CampusError.malformed("学工系统没有返回申请表编号。")
             }
-            let dataID = row.map { "flow|\(biz)|\($0.instance)|\($0.id)" } ?? (service == .vacation ? "xsxx|&lxqxdj" : "xsxx")
+            let dataID =
+                row.map { "flow|\(biz)|\($0.instance)|\($0.id)" }
+                ?? (service == .vacation ? "xsxx|&lxqxdj" : "xsxx")
             let scene = row == nil ? "default" : "xssqck"
-            let root = try await client.studentData("dynamic/form/group/\(formCode)/\(scene).zf", query: [("dataId", dataID)])
+            let root = try await client.studentData(
+                "dynamic/form/group/\(formCode)/\(scene).zf", query: [("dataId", dataID)])
             guard let data = root["data"] as? JSONMap else { throw CampusError.malformed("未找到申请表。") }
             return try StudentForm(data, service: service)
         }
     }
 
-    func submitApplication(_ credentials: Credentials, form: StudentForm, values: [String: String]) async throws {
+    func submitApplication(_ credentials: Credentials, form: StudentForm, values: [String: String])
+        async throws
+    {
         // Authenticate before the write. An ambiguous response must never automatically replay a submission.
-        _ = try await withSession(credentials) { try await $0.studentData("teacher/xtgl/login/getCurrentUser.zf").text("code") }
+        _ = try await withSession(credentials) {
+            try await $0.studentData("teacher/xtgl/login/getCurrentUser.zf").text("code")
+        }
         let payload = try form.payload(values)
-        _ = try await studentData(form.submitPath, form: form.sendJSON ? nil : payload.map { ($0.key, $0.value) },
-                                  json: form.sendJSON ? JSONEncoder().encode(payload) : nil)
+        _ = try await studentData(
+            form.submitPath, form: form.sendJSON ? nil : payload.map { ($0.key, $0.value) },
+            json: form.sendJSON ? JSONEncoder().encode(payload) : nil)
     }
 }

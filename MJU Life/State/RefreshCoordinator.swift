@@ -50,7 +50,10 @@ final class RefreshCoordinator {
             let now = Date.now
             let interval = Self.interval(fastUntil: academic.inbox.fastUntil, now: now)
             let due = now.timeIntervalSince(academic.inbox.lastSuccess ?? .distantPast) >= interval
-            if Self.automatic && ((first && entering) || (due && (entering || now.timeIntervalSince(attempted ?? .distantPast) >= 300))) {
+            if Self.automatic
+                && ((first && entering)
+                    || (due && (entering || now.timeIntervalSince(attempted ?? .distantPast) >= 300)))
+            {
                 await refresh(academic, life)
             }
             entering = false
@@ -64,7 +67,10 @@ final class RefreshCoordinator {
         defer { running = false }
         await academic.restore()
         guard !academic.isExample else { return }
-        guard academic.restored else { failure = "无法读取本机账户"; return }
+        guard academic.restored else {
+            failure = "无法读取本机账户"
+            return
+        }
         attempted = .now
         let user = academic.username
         let client = academic.student
