@@ -33,6 +33,7 @@ struct ContentView: View {
             }
         }
         .tint(Color.cobalt)
+        .modifier(LiveActivitySync())
         .sheet(item: $navigation.destination) { selection in
             NavigationStack {
                 destination(selection)
