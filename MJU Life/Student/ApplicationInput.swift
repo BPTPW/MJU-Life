@@ -6,7 +6,19 @@ struct ApplicationInput: View {
     private var title: String { field.label + (field.required ? " *" : "") }
 
     var body: some View {
-        if field.kind == "checkbox" {
+        if field.missingOptions {
+            LabeledContent(title, value: "学校未提供选项")
+        } else if field.isCascade {
+            VStack(alignment: .leading) {
+                Text(title)
+                ForEach(Array(field.levels(value).enumerated()), id: \.offset) { index, options in
+                    Picker(levelName(index), selection: pathBinding(index)) {
+                        Text("请选择").tag("")
+                        ForEach(options) { Text($0.label).tag($0.id) }
+                    }.accessibilityIdentifier("region-\(index)")
+                }
+            }
+        } else if field.kind == "checkbox" {
             VStack(alignment: .leading) {
                 Text(title)
                 ForEach(field.choices) { choice in
@@ -28,7 +40,7 @@ struct ApplicationInput: View {
                 Text("请选择").tag("")
                 ForEach(field.choices) { Text($0.label).tag($0.id) }
             }
-        } else if field.kind.contains("date") || field.kind.contains("time") {
+        } else if field.isDate {
             VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                 dateInput(0)
@@ -51,38 +63,50 @@ struct ApplicationInput: View {
         }
     }
 
+    private func levelName(_ index: Int) -> String {
+        let regions = ["省份", "城市", "区县", "乡镇或街道"]
+        return field.label == "离校去向" && regions.indices.contains(index) ? regions[index] : "第\(index + 1)级"
+    }
+
+    private func pathBinding(_ index: Int) -> Binding<String> {
+        Binding(
+            get: {
+                let path = value.components(separatedBy: ",")
+                return index < path.count ? path[index] : ""
+            },
+            set: { code in
+                var path = Array(value.split(separator: ",").prefix(index).map(String.init))
+                if !code.isEmpty { path.append(code) }
+                value = path.joined(separator: ",")
+            })
+    }
+
     private func dateInput(_ index: Int) -> some View {
-        let format = DateFormatter()
-        format.locale = Locale(identifier: "en_US_POSIX")
-        format.timeZone = CampusCalendar.calendar.timeZone
+        let format = field.dateFormatter
         let time = field.kind.contains("time")
         let date = field.kind.contains("date")
-        format.dateFormat = time ? (date ? "yyyy-MM-dd HH:mm:ss" : "HH:mm:ss") : "yyyy-MM-dd"
-        let parts = value.components(separatedBy: "~")
-        let current =
-            index < parts.count
-            ? format.date(from: parts[index]) ?? format.date(from: parts[index] + ":00") : nil
-        func assign(_ input: Date) {
-            var result = value.components(separatedBy: "~")
-            while result.count <= index { result.append("") }
-            let rounded = CampusCalendar.calendar.dateInterval(of: .minute, for: input)?.start ?? input
-            result[index] = format.string(from: rounded)
-            value = result.joined(separator: "~")
-        }
-        let label = field.isRange ? (index == 0 ? "开始" : "结束") : "选择时间"
-        return HStack {
-            if let current {
-                DatePicker(
-                    label, selection: Binding(get: { current }, set: assign),
-                    displayedComponents: time ? (date ? [.date, .hourAndMinute] : .hourAndMinute) : .date)
-            } else {
-                Text(label)
-                Spacer()
-                Button("选择时间") { assign(.now) }.buttonStyle(.borderless)
-                    .accessibilityLabel(field.isRange ? "选择" + label + "时间" : "选择时间")
-                    .frame(minHeight: 44)
-            }
-        }
+        let selection = Binding<Date>(
+            get: {
+                let parts = value.components(separatedBy: "~")
+                let raw = parts.indices.contains(index) ? parts[index] : ""
+                return format.date(from: raw) ?? format.date(from: raw + ":00") ?? .now
+            },
+            set: { input in
+                var parts = value.components(separatedBy: "~")
+                while parts.count <= index { parts.append("") }
+                let rounded = CampusCalendar.calendar.dateInterval(of: .minute, for: input)?.start ?? input
+                parts[index] = format.string(from: rounded)
+                value = parts.joined(separator: "~")
+            })
+        return DatePicker(
+            field.isRange ? (index == 0 ? "开始" : "结束") : (date ? "日期" : "时间"),
+            selection: selection,
+            displayedComponents: time ? (date ? [.date, .hourAndMinute] : .hourAndMinute) : .date
+        )
+        .datePickerStyle(.compact)
+        .environment(\.timeZone, CampusCalendar.calendar.timeZone)
+        .accessibilityIdentifier("date-\(field.id)-\(index)")
+        .frame(minHeight: 44)
     }
 }
 

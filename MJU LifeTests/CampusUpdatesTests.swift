@@ -239,3 +239,40 @@ extension CampusUpdatesTests {
         #expect(reopened.list(.leave, owner: "b") == nil)
     }
 }
+
+extension CampusUpdatesTests {
+    @Test func nativeDeparturePaths() throws {
+        let tree: [JSONMap] = [
+            ["value": "p", "label": "省", "children": [["value": "c", "label": "市"]]]
+        ]
+        for code in ["area", "province|city", "last"] {
+            let fields: [JSONMap] = [
+                ["fieldCode": "leave", "fieldName": "是否离校", "editType": "radio", "editable": true],
+                ["fieldCode": code, "fieldName": "离校去向", "hidden": true, "required": true,
+                 "editType": code == "last" ? "custom" : "cascader", "customCode": "cascaderLast|test",
+                 "options": ["options": tree]],
+                ["fieldCode": "from", "fieldName": "离校时间", "editType": "date"],
+                ["fieldCode": "to", "fieldName": "预计返校日期", "editType": "date"]
+            ]
+            let form = try StudentForm(["groupFields": [["fields": fields]],
+                                        "saveUrl": "/bizFlow/apply/lxqxdj.zf"], service: .vacation)
+            #expect(!form.requiresSchoolForm(["leave": "1"]))
+            #expect(throws: CampusError.self) { try form.payload(["leave": "1", code: "p"]) }
+            #expect(throws: CampusError.self) { try form.payload(["leave": "1", code: "p,x"]) }
+            #expect(throws: CampusError.self) {
+                try form.payload(["leave": "1", code: "p,c", "from": "2026-12-30", "to": "2026-12-29"])
+            }
+            let body = try form.payload(["leave": "1", code: "p,c"])
+            if code == "area" { #expect(body[code] == "p,c") }
+            if code == "last" { #expect(body[code] == "c") }
+            if code == "province|city" { #expect(body["province"] == "p" && body["city"] == "c") }
+            #expect(try form.payload(["leave": "0", code: "p,c"]) == ["leave": "0"])
+        }
+    }
+
+    @Test func dateRangeStartsInCampusTime() {
+        let field = StudentField(["fieldCode": "from|to", "editType": "datetimerange"])
+        #expect(field.defaultDateValue(now: Date(timeIntervalSince1970: 25)) ==
+                "1970-01-01 08:00:00~1970-01-01 09:00:00")
+    }
+}

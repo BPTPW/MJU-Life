@@ -100,11 +100,28 @@
         ]
 
         static func application(_ service: StudentService, detail: Bool) -> StudentForm {
-            let fields: [JSONMap] = [
-                ["fieldCode": "type", "fieldName": service == .leave ? "请假类型" : "假期去向",
+            let fields: [JSONMap] = service == .vacation ? [
+                ["fieldCode": "leave", "fieldName": "是否离校", "editType": "radio",
+                 "editable": true, "required": true, "defaultValue": "1"],
+                ["fieldCode": "purpose", "fieldName": "离校目的地", "editType": "radio", "required": true],
+                ["fieldCode": "depart", "fieldName": "离校时间", "editType": "date", "required": true],
+                ["fieldCode": "area", "fieldName": "离校去向", "editType": "cascader", "required": true,
+                 "options": [["value": "a", "label": "福建省", "children": [
+                    ["value": "b", "label": "福州市", "children": [["value": "c", "label": "闽侯县"]]]
+                 ]]]],
+                ["fieldCode": "address", "fieldName": "详细地址", "required": true],
+                ["fieldCode": "vehicle", "fieldName": "离校交通工具", "editType": "select",
+                 "options": [["value": "1", "label": "火车"], ["value": "2", "label": "汽车"]]],
+                ["fieldCode": "number", "fieldName": "离校车次/航班"],
+                ["fieldCode": "guardian", "fieldName": "是否与监护人联系", "editType": "radio", "required": true],
+                ["fieldCode": "back", "fieldName": "预计返校日期", "editType": "date", "required": true],
+                ["fieldCode": "name", "fieldName": "紧急联系人姓名", "editable": true, "required": true],
+                ["fieldCode": "phone", "fieldName": "紧急联系人联系方式", "editable": true, "required": true]
+            ] : [
+                ["fieldCode": "type", "fieldName": "请假类型",
                  "editable": true, "editType": "select", "defaultValue": detail ? "a" : "",
-                 "options": [["value":"a","label":service == .leave ? "事假" : "离校"],
-                             ["value":"b","label":service == .leave ? "病假" : "留校"]]],
+                 "options": [["value":"a","label":"事假"],
+                             ["value":"b","label":"病假"]]],
                 ["fieldCode": "start|end", "fieldName": "起止时间", "editType":"datetimerange",
                  "editable":true, "required":true, "defaultValue": detail ? "2026-09-08 08:00~2026-09-08 17:00" : ""],
                 ["fieldCode": "reason", "fieldName": "备注", "editable": true]

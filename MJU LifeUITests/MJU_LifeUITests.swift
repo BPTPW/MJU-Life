@@ -104,11 +104,30 @@ final class MJU_LifeUITests: XCTestCase {
         tap("新建申请")
         XCTAssertTrue(app.navigationBars["新建请假"].waitForExistence(timeout: 4))
         capture("新建请假")
+        XCTAssertFalse(app.buttons["选择时间"].exists)
+        XCTAssertTrue(app.datePickers.firstMatch.waitForExistence(timeout: 4))
         tap("dismissApplication")
         app.tabBars.buttons["生活"].tap()
         XCTAssertFalse(app.buttons["service-乐爽设备"].exists)
         tap("service-小依洗衣机")
         XCTAssertTrue(app.navigationBars["小依洗衣机"].waitForExistence(timeout: 4))
+    }
+
+    func testDepartureForm() {
+        start(demo: true)
+        app.tabBars.buttons["学工"].tap()
+        tap("service-假期去向登记")
+        tap("新建申请")
+        XCTAssertTrue(app.navigationBars["新建假期去向登记"].waitForExistence(timeout: 4))
+        capture("离校登记")
+        tap("region-0")
+        tap("福建省")
+        tap("region-1")
+        tap("福州市")
+        tap("region-2")
+        tap("闽侯县")
+        capture("离校地区")
+        tap("dismissApplication")
     }
 
     func testGuestLifeAndLogin() {

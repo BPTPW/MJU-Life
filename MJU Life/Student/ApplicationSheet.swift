@@ -27,7 +27,11 @@ struct ApplicationSheet: View {
                     Button("关闭", systemImage: "xmark") { dismiss() }.disabled(busy).accessibilityIdentifier(
                         "dismissApplication")
                 }
-                if row == nil, let form, !form.requiresSchoolForm(values), !submitted, !academic.isExample {
+                if busy {
+                    ToolbarItem(placement: .topBarTrailing) {
+                        ProgressView().controlSize(.small).accessibilityLabel("正在处理申请")
+                    }
+                } else if row == nil, let form, !form.requiresSchoolForm(values), !submitted, !academic.isExample {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("提交") {
                             do {
@@ -68,7 +72,6 @@ struct ApplicationSheet: View {
                 }
             }
             if let issue { Text(issue).foregroundStyle(.red) }
-            if busy { ProgressView() }
             if let form {
                 if row == nil && !form.supported {
                     Text("本次登记包含学校专用控件或联动规则，请在学校表单中填写。")
@@ -82,10 +85,7 @@ struct ApplicationSheet: View {
                             {
                                 if row == nil && field.optionalUpload {
                                     Button("如需上传附件，请改用学校表单") { openOfficial() }
-                                } else if row == nil && field.departureOnly && form.requiresSchoolForm(values)
-                                {
-                                    EmptyView()
-                                } else if row == nil && field.editable {
+                                } else if row == nil && field.canInput {
                                     ApplicationInput(field: field, value: input(field))
                                 } else if !field.display.isEmpty {
                                     LabeledContent(field.label, value: field.display).textSelection(.enabled)
@@ -96,7 +96,7 @@ struct ApplicationSheet: View {
                 }
             }
             if row == nil, let form, form.supported, form.requiresSchoolForm(values) {
-                Text("离校登记需要学校提供的地址选择或其他联动控件，请在学校表单继续。").font(.footnote)
+                Text("学校未返回完整的离校选项，请重新打开申请或使用学校表单。").font(.footnote)
             }
             if !busy && !submitted
                 && (issue != nil || (row == nil && form?.requiresSchoolForm(values) == true))
@@ -111,6 +111,15 @@ struct ApplicationSheet: View {
     }
 
     private func load() async {
+        guard form == nil else { return }
+        defer {
+            if row == nil, let form {
+                let now = Date.now
+                for field in form.fields where field.canInput && field.isDate {
+                    values[field.id] = field.defaultDateValue(now: now)
+                }
+            }
+        }
         #if DEBUG
             if academic.isExample {
                 form = Examples.application(service, detail: row != nil)
