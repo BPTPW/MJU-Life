@@ -20,9 +20,11 @@ struct CampusLive: Widget {
                     Label(state.category, systemImage: state.symbol)
                         .font(.headline)
                         .foregroundStyle(Color.yellow)
+                        .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
                     LiveClock(state: state, expired: expired).font(.headline.monospacedDigit())
+                        .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 5) {
@@ -35,6 +37,7 @@ struct CampusLive: Widget {
                             .lineLimit(1)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 5)
                     .padding(.horizontal, 6)
                 }
             } compactLeading: {
@@ -87,6 +90,7 @@ struct LockScreenEvent: View {
                 if !expired { Text(Date() < state.start ? "距开始" : "剩余").font(.caption) }
                 LiveClock(state: state, expired: expired)
                     .font(.system(.title3, design: .rounded, weight: .bold))
+                    .monospacedDigit()
                     .frame(
                         maxWidth: 96,
                         alignment: .trailing
