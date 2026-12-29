@@ -12,12 +12,13 @@ struct ContentView: View {
     private var nextChange: Date {
         let now = navigation.now
         let events = ActivityPlanner.events(schedule: academic.schedule, laundry: life.runs, now: now)
-        return ActivityPlanner.nextChange(events, after: now)
+        return navigation.systemTime(for: ActivityPlanner.nextChange(events, after: now))
     }
 
     var body: some View {
         @Bindable var navigation = navigation
         @Bindable var life = life
+        let deadline = nextChange
         TabView(selection: $navigation.tab) {
             Tab("活动", systemImage: "bolt.horizontal.circle.fill", value: MainTab.activity) {
                 NavigationStack { ActivityPage() }
@@ -71,8 +72,7 @@ struct ContentView: View {
         .environment(\.timeZone, CampusCalendar.calendar.timeZone)
         .task(id: phase) {
             guard phase == .active else { return }
-            navigation.now = .now
-            life.removeExpired(now: navigation.now)
+            life.removeExpired(now: navigation.refreshTime())
             await academic.restore()
             await life.restoreToken()
             while !Task.isCancelled {
@@ -80,12 +80,11 @@ struct ContentView: View {
                 do { try await Task.sleep(for: .seconds(60)) } catch { return }
             }
         }
-        .task(id: nextChange) {
-            let deadline = nextChange
+        .task(id: deadline) {
             do { try await Task.sleep(for: .seconds(max(0.1, deadline.timeIntervalSinceNow))) }
             catch { return }
-            navigation.now = .now
-            life.removeExpired(now: navigation.now)
+            guard !Task.isCancelled else { return }
+            life.removeExpired(now: navigation.refreshTime())
         }
     }
 
@@ -93,7 +92,7 @@ struct ContentView: View {
     private func destination(_ selection: Destination) -> some View {
         switch selection {
         case .login: LoginView()
-        case .term: TermView(term: academic.schedule?.term ?? .current())
+        case .term: TermView(term: academic.schedule?.term ?? .current(at: navigation.appTime()))
         case .timer: TimerView()
         case .power: PowerView()
         case .washer: WasherView()

@@ -38,10 +38,10 @@ struct TimerView: View {
                         }.buttonStyle(.plain)
                     }
                 }
-                Toggle("到点通知", isOn: $notify)
+                Toggle("到点通知", isOn: $notify).disabled(navigation.isSimulatingTime)
             } footer: {
                 TimelineView(.periodic(from: .now, by: 30)) { context in
-                    let date = context.date.addingTimeInterval(TimeInterval(minutes * 60))
+                    let date = navigation.appTime(at: context.date).addingTimeInterval(TimeInterval(minutes * 60))
                     Text("预计 \(CampusCalendar.clock(date)) 结束。仅在本机计时，不会启动设备或扣费。")
                 }
             }
@@ -58,19 +58,20 @@ struct TimerView: View {
     }
 
     private func begin() {
+        let now = navigation.refreshTime()
         let run = LaundryRun(kind: kind, label: label.trimmingCharacters(in: .whitespacesAndNewlines),
-                             interval: DateInterval(start: .now, duration: TimeInterval(minutes * 60)))
-        guard life.start(run) else { return }
-        navigation.now = .now
+                             interval: DateInterval(start: now, duration: TimeInterval(minutes * 60)))
+        guard life.start(run, now: now) else { return }
         navigation.tab = .activity
         dismiss()
-        if notify { Task { await life.remind(run) } }
+        if notify && !navigation.isSimulatingTime { Task { await life.remind(run) } }
     }
 }
 
 struct RunDetail: View {
     let run: LaundryRun
     @Environment(LifeStore.self) private var life
+    @Environment(CampusNavigation.self) private var navigation
     @Environment(\.dismiss) private var dismiss
     @State private var confirming = false
 
@@ -79,7 +80,7 @@ struct RunDetail: View {
             IconTile(name: run.kind.symbol, swatch: .mint, size: 60)
             if let serial = run.machine { Text("设备 \(serial)").font(.subheadline).foregroundStyle(Color.muted) }
             if !run.label.isEmpty { Text(run.label).font(.headline) }
-            if life.runs.contains(run) {
+            if life.runs.contains(run), run.interval.end > navigation.now {
                 CountdownText(to: run.interval.end).font(.system(size: 46, weight: .bold, design: .rounded))
                 Text("预计 \(CampusCalendar.clock(run.interval.end)) 结束").foregroundStyle(Color.muted)
                 Button("结束计时", role: .destructive) { confirming = true }

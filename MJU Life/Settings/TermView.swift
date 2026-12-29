@@ -2,6 +2,7 @@ import SwiftUI
 
 struct TermView: View {
     @Environment(AcademicStore.self) private var academic
+    @Environment(CampusNavigation.self) private var navigation
     @Environment(\.dismiss) private var dismiss
     @State private var term: Term
     @State private var failures = 0
@@ -9,7 +10,7 @@ struct TermView: View {
     init(term: Term) { _term = State(initialValue: term) }
 
     private var years: [Int] {
-        let current = Term.current().year
+        let current = Term.current(at: navigation.now).year
         return academic.options?.years ?? Array((current - 5)...(current + 1)).reversed()
     }
 

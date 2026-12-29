@@ -25,6 +25,24 @@ final class MJU_LifeUITests: XCTestCase {
         add(image)
     }
 
+    #if DEBUG
+    func testDebugTimeCanBeAppliedAndRestored() {
+        start(demo: false)
+        app.tabBars.buttons["设置"].tap()
+        let entry = app.buttons["debugTimeSettings"]
+        if !entry.isHittable { app.swipeUp() }
+        tap("debugTimeSettings")
+
+        let restore = app.buttons["restoreSystemTime"]
+        XCTAssertTrue(restore.waitForExistence(timeout: 5))
+        XCTAssertFalse(restore.isEnabled)
+        tap("applyDebugTime")
+        XCTAssertTrue(restore.isEnabled)
+        tap("restoreSystemTime")
+        XCTAssertFalse(restore.isEnabled)
+    }
+    #endif
+
     func testStudyAndViewPersistence() {
         start(demo: true)
         app.tabBars.buttons["学习"].tap()

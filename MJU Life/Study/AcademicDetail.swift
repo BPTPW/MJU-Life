@@ -2,6 +2,7 @@ import SwiftUI
 
 struct AcademicDetail: View {
     @Environment(AcademicStore.self) private var academic
+    @Environment(CampusNavigation.self) private var navigation
     var courses: [Course] = []
     var exam: Exam?
 
@@ -26,7 +27,7 @@ struct AcademicDetail: View {
         var rows: [(String, String)] = []
         if let slot = course.slot {
             rows.append(("时间", CampusCalendar.weekdays[slot.weekday - 1] + " · " + slot.periodText))
-            if let interval = slot.interval(day: Date(), periods: periods) {
+            if let interval = slot.interval(day: navigation.now, periods: periods) {
                 rows.append(("作息", interval.timeText))
             }
         }

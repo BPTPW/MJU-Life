@@ -80,6 +80,16 @@ struct SettingsPage: View {
                 } label: { Label("外观", systemImage: "circle.lefthalf.filled") }
                 Toggle(isOn: $haptics) { Label("触感反馈", systemImage: "waveform") }
             }
+            #if DEBUG
+            Section("调试") {
+                NavigationLink {
+                    DebugTimeSettings(date: navigation.appTime())
+                } label: {
+                    LabeledContent("模拟时间", value: navigation.isSimulatingTime ? "已启用" : "跟随系统")
+                }
+                .accessibilityIdentifier("debugTimeSettings")
+            }
+            #endif
             Section {
                 LabeledContent("闽江生活", value: Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "1.0")
                 Button("数据来源与开源许可") { showLicense = true }.foregroundStyle(Color.ink)
@@ -165,6 +175,44 @@ struct StudentHeader: View {
 }
 
 #if DEBUG
+private struct DebugTimeSettings: View {
+    @Environment(CampusNavigation.self) private var navigation
+    @Environment(LifeStore.self) private var life
+    @State var date: Date
+
+    var body: some View {
+        Form {
+            Section {
+                LabeledContent("时间来源", value: navigation.isSimulatingTime ? "模拟时间" : "系统时间")
+                TimelineView(.periodic(from: .now, by: 1)) { context in
+                    let now = navigation.appTime(at: context.date)
+                    LabeledContent("App 当前时间",
+                                   value: "\(CampusCalendar.dayLabel(now, year: true)) \(CampusCalendar.clock(now))")
+                }
+            }
+            Section {
+                DatePicker("日期与时间", selection: $date, displayedComponents: [.date, .hourAndMinute])
+                Button("应用模拟时间") {
+                    let selected = CampusCalendar.calendar.dateInterval(of: .minute, for: date)?.start ?? date
+                    life.beginTimeSimulation()
+                    navigation.setSimulatedTime(selected)
+                }
+                .accessibilityIdentifier("applyDebugTime")
+                Button("恢复系统时间") {
+                    navigation.restoreSystemTime()
+                    life.endTimeSimulation(now: navigation.now)
+                    date = navigation.now
+                }
+                .disabled(!navigation.isSimulatingTime)
+                .accessibilityIdentifier("restoreSystemTime")
+            } footer: {
+                Text("模拟时间从选定的北京时间继续走。模拟期间暂停实时活动，模拟计时仅在 App 内显示。重启 App 会恢复系统时间。")
+            }
+        }
+        .navigationTitle("模拟时间").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 #Preview { NavigationStack { SettingsPage() }.exampleEnvironment() }
 #Preview("学生资料") { StudentHeader().exampleEnvironment().padding() }
 #endif

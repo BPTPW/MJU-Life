@@ -59,7 +59,9 @@ struct EventCard: View {
                         CountdownText(to: event.interval.end).font(.system(.title2, design: .rounded, weight: .bold))
                     }
                 }
-                ProgressView(timerInterval: event.interval.start...event.interval.end, countsDown: false) {
+                let start = navigation.systemTime(for: event.interval.start)
+                let end = navigation.systemTime(for: event.interval.end)
+                ProgressView(timerInterval: start...end, countsDown: false) {
                     EmptyView()
                 } currentValueLabel: { EmptyView() }
                 .tint(Color.sun).environment(\.colorScheme, .dark)

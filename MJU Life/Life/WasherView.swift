@@ -53,9 +53,9 @@ struct WasherView: View {
                     LabeledContent(status.name.isEmpty ? status.kind.rawValue + "机" : status.name, value: status.status)
                     if !status.address.isEmpty { LabeledContent("位置", value: status.address) }
                     LabeledContent("查询时间", value: CampusCalendar.clock(status.checkedAt))
-                    if let end = status.estimatedEnd {
+                    if let end = status.estimatedEnd.map({ navigation.appTime(at: $0) }) {
                         LabeledContent("预计结束", value: CampusCalendar.clock(end))
-                        Toggle("到点通知", isOn: $notify)
+                        Toggle("到点通知", isOn: $notify).disabled(navigation.isSimulatingTime)
                         Button("按剩余时间开始计时") { begin(status, end: end) }
                             .disabled(end <= navigation.now)
                     }
@@ -77,15 +77,14 @@ struct WasherView: View {
     }
 
     private func begin(_ status: LaundryStatus, end: Date) {
-        let now = Date()
+        let now = navigation.refreshTime()
         guard end > now else { life.washerError = "预计时间已到，请重新查询。"; return }
         let name = status.address.isEmpty ? (floor ?? "设备 \(serial)") : status.address
         let run = LaundryRun(kind: status.kind, label: name, interval: DateInterval(start: now, end: end), machine: serial)
-        guard life.start(run) else { return }
-        navigation.now = now
+        guard life.start(run, now: now) else { return }
         navigation.tab = .activity
         dismiss()
-        if notify { Task { await life.remind(run) } }
+        if notify && !navigation.isSimulatingTime { Task { await life.remind(run) } }
     }
 }
 

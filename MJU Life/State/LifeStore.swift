@@ -16,6 +16,18 @@ final class LifeStore {
     private let file = ProtectedFile<Archive>(name: "life.json")
     private var archive = Archive()
     private let ephemeral: Bool
+    #if DEBUG
+    private var simulatedRuns: [LaundryRun]?
+
+    func beginTimeSimulation() {
+        if simulatedRuns == nil { simulatedRuns = archive.runs }
+    }
+
+    func endTimeSimulation(now: Date) {
+        simulatedRuns = nil
+        removeExpired(now: now)
+    }
+    #endif
 
     private(set) var powerBusy = false
     private(set) var chargerBusy = false
@@ -29,7 +41,12 @@ final class LifeStore {
 
     var power: PowerReading? { archive.power }
     var snapshot: ChargerSnapshot? { archive.snapshot }
-    var runs: [LaundryRun] { archive.runs }
+    var runs: [LaundryRun] {
+        #if DEBUG
+        if let simulatedRuns { return simulatedRuns }
+        #endif
+        return archive.runs
+    }
     var selectedMachine: String { archive.selectedMachine }
 
     init(services: CampusServices = CampusServices(), vault: KeychainStore = .shared, ephemeral: Bool = false) {
@@ -121,19 +138,31 @@ final class LifeStore {
     }
 
     @discardableResult
-    func start(_ run: LaundryRun) -> Bool {
-        guard run.interval.end > Date.now, run.interval.duration > 0 else { return false }
-        if let serial = run.machine, runs.contains(where: { $0.machine == serial && $0.interval.end > Date.now }) {
+    func start(_ run: LaundryRun, now: Date = .now) -> Bool {
+        guard run.interval.end > now, run.interval.duration > 0 else { return false }
+        if let serial = run.machine, runs.contains(where: { $0.machine == serial && $0.interval.end > now }) {
             washerError = "该设备已在计时，可到「活动」中查看。"
             return false
         }
-        archive.runs.append(run)
-        archive.runs.sort { $0.interval.end < $1.interval.end }
+        let ordered = (runs + [run]).sorted { $0.interval.end < $1.interval.end }
+        #if DEBUG
+        if simulatedRuns != nil {
+            simulatedRuns = ordered
+            return true
+        }
+        #endif
+        archive.runs = ordered
         persist()
         return true
     }
 
     func stop(_ run: LaundryRun) {
+        #if DEBUG
+        if simulatedRuns != nil {
+            simulatedRuns?.removeAll { $0.id == run.id }
+            return
+        }
+        #endif
         archive.runs.removeAll { $0.id == run.id }
         if !ephemeral {
             let center = UNUserNotificationCenter.current()
@@ -144,6 +173,9 @@ final class LifeStore {
     }
 
     func removeExpired(now: Date) {
+        #if DEBUG
+        if simulatedRuns != nil { return }
+        #endif
         if runs.contains(where: { $0.interval.end <= now }) {
             archive.runs.removeAll { $0.interval.end <= now }
             persist()
@@ -151,6 +183,9 @@ final class LifeStore {
     }
 
     func remind(_ run: LaundryRun) async {
+        #if DEBUG
+        if simulatedRuns != nil { return }
+        #endif
         guard !ephemeral else { return }
         let center = UNUserNotificationCenter.current()
         do {
@@ -159,7 +194,7 @@ final class LifeStore {
                 return
             }
             let remaining = run.interval.end.timeIntervalSinceNow
-            guard remaining > 0, runs.contains(run) else { return }
+            guard remaining > 0, archive.runs.contains(run) else { return }
             let content = UNMutableNotificationContent()
             content.title = run.kind.rawValue + "计时结束"
             content.body = run.label.isEmpty ? "记得及时收取衣物。" : "\(run.label) · 记得及时收取衣物。"

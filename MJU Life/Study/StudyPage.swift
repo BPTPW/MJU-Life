@@ -49,6 +49,9 @@ struct StudyPage: View {
         .foregroundStyle(Color.ink).background(Color.canvas)
         .toolbar(.hidden, for: .navigationBar)
         .onChange(of: academic.schedule?.term) { courseWeek = nil; examWeek = nil }
+        #if DEBUG
+        .onChange(of: navigation.simulatedOffset) { courseWeek = nil; examWeek = nil }
+        #endif
     }
 
     private func selection(for schedule: AcademicSchedule) -> Binding<Int> {

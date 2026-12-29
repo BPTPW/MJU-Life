@@ -3,6 +3,7 @@ import SwiftUI
 struct CountdownText: View {
     let to: Date
     var showsDays = false
+    @Environment(CampusNavigation.self) private var navigation: CampusNavigation?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static func display(_ seconds: Int, days: Bool) -> String {
@@ -14,15 +15,16 @@ struct CountdownText: View {
     }
 
     var body: some View {
+        let deadline = navigation?.systemTime(for: to) ?? to
         TimelineView(.periodic(from: .now, by: 1)) { context in
-            let seconds = max(0, Int(ceil(to.timeIntervalSince(context.date))))
+            let seconds = max(0, Int(ceil(deadline.timeIntervalSince(context.date))))
             Text(verbatim: Self.display(seconds, days: showsDays))
                 .monospacedDigit()
                 .contentTransition(reduceMotion ? .identity : .numericText(countsDown: true))
                 .animation(reduceMotion ? nil : .smooth(duration: 0.26), value: seconds)
                 .lineLimit(1)
                 .minimumScaleFactor(0.62)
-                .accessibilityLabel(Text(to, style: .relative))
+                .accessibilityLabel(Text(deadline, style: .relative))
         }
     }
 }

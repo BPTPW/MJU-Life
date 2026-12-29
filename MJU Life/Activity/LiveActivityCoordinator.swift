@@ -94,7 +94,8 @@ struct LiveActivitySync: ViewModifier {
     func body(content: Content) -> some View {
         let now = navigation.now
         let events = ActivityPlanner.events(schedule: academic.schedule, laundry: life.runs, now: now)
-        let plan = enabled ? LivePlan.make(events: events, now: now, allowScheduling: scheduleNext) : nil
+        let plan = enabled && !navigation.isSimulatingTime
+            ? LivePlan.make(events: events, now: now, allowScheduling: scheduleNext) : nil
         let input = Input(ready: academic.restored && phase == .active, plan: plan)
         return content.task(id: input) {
             guard input.ready else { return }

@@ -67,7 +67,7 @@ struct ActivityPage: View {
         .background(Color.canvas)
         .foregroundStyle(Color.ink)
         .refreshable {
-            navigation.now = .now
+            navigation.refreshTime()
             if !academic.needsLogin { await academic.refresh() }
         }
         .toolbar(.hidden, for: .navigationBar)

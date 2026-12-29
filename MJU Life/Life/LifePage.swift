@@ -20,7 +20,7 @@ struct LifePage: View {
                         ServiceRow(title: "乐爽设备", description: life.selectedMachine.isEmpty ? "按楼层或设备号查询" : "上次查询 · \(life.selectedMachine)",
                                    symbol: "washer.fill", color: .blue) { navigation.destination = .washer }
                     }.campusCard()
-                    ForEach(life.runs) { run in
+                    ForEach(life.runs.filter { $0.interval.end > navigation.now }) { run in
                         Button { navigation.destination = .run(run) } label: {
                             HStack(spacing: 12) {
                                 Image(systemName: run.kind.symbol)

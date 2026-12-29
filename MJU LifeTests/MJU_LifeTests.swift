@@ -38,3 +38,47 @@ struct AcademicTimeTests {
         }
     }
 }
+
+#if DEBUG
+@MainActor
+struct DebugTimeTests {
+    @Test func simulatedClockAdvancesAndRestores() {
+        let navigation = CampusNavigation()
+        let systemNow = Date(timeIntervalSince1970: 1_800_000_000)
+        let selected = systemNow.addingTimeInterval(-86_400)
+        navigation.setSimulatedTime(selected, systemNow: systemNow)
+        #expect(navigation.isSimulatingTime)
+        #expect(navigation.now == selected)
+        let later = systemNow.addingTimeInterval(60)
+        #expect(navigation.appTime(at: later) == selected.addingTimeInterval(60))
+        #expect(navigation.systemTime(for: selected.addingTimeInterval(60)) == later)
+
+        navigation.restoreSystemTime(systemNow: later)
+        #expect(!navigation.isSimulatingTime)
+        #expect(navigation.now == later)
+        #expect(navigation.appTime(at: later) == later)
+        #expect(navigation.systemTime(for: later) == later)
+    }
+
+    @Test func simulatedTimersAreDiscardedOnRestore() {
+        let life = LifeStore(ephemeral: true)
+        let systemNow = Date(timeIntervalSince1970: 1_800_000_000)
+        let realRun = LaundryRun(kind: .washer, label: "原有计时",
+                                 interval: DateInterval(start: systemNow, duration: 600))
+        #expect(life.start(realRun, now: systemNow))
+
+        life.beginTimeSimulation()
+        let simulatedNow = systemNow.addingTimeInterval(-86_400)
+        let simulatedRun = LaundryRun(kind: .dryer, label: "模拟计时",
+                                      interval: DateInterval(start: simulatedNow, duration: 600))
+        life.stop(realRun)
+        #expect(life.start(simulatedRun, now: simulatedNow))
+        life.removeExpired(now: simulatedRun.interval.end)
+        life.beginTimeSimulation()
+        #expect(life.runs == [simulatedRun])
+
+        life.endTimeSimulation(now: systemNow)
+        #expect(life.runs == [realRun])
+    }
+}
+#endif
