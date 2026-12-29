@@ -160,6 +160,10 @@ final class AcademicStore {
     }
 
     #if DEBUG
+    func useGuestTestState() {
+        restored = true
+    }
+
     func showExample(_ value: AcademicSchedule) {
         guard !busy, !isSignedIn || isExample else { return }
         username = "2026000000"

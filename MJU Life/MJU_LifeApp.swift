@@ -10,7 +10,9 @@ struct MJU_LifeApp: App {
         let academic = AcademicStore()
         #if DEBUG
         let demo = ProcessInfo.processInfo.arguments.contains("--mju-example")
-        let life = LifeStore(ephemeral: demo)
+        let testing = ProcessInfo.processInfo.arguments.contains("--ui-test")
+        let life = LifeStore(ephemeral: demo || testing)
+        if testing { academic.useGuestTestState() }
         if demo {
             academic.showExample(Examples.schedule())
             life.start(Examples.run)
