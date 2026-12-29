@@ -163,7 +163,9 @@ struct CourseTile: View {
         .foregroundStyle(swatch.ink)
         .background(swatch.fill)
         .overlay(alignment: .topTrailing) {
-            if course.adjusted { Circle().fill(Color.orange).frame(width: 6, height: 6).padding(4) }
+            if course.adjusted {
+                Circle().fill(Swatch.purple.ink).frame(width: 6, height: 6).padding(4)
+            }
         }
     }
 }

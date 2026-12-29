@@ -14,7 +14,8 @@ struct AcademicDetail: View {
                     DetailPanel(
                         title: course.title,
                         color: academic.schedule?.color(for: course) ?? .blue,
-                        fields: courseFields(course)
+                        fields: courseFields(course),
+                        showsAdjustment: course.adjusted
                     )
                 }
             }.padding(18)
@@ -37,8 +38,7 @@ struct AcademicDetail: View {
         rows += [("周次", course.weekText), ("教师", course.teacher), ("地点", course.location),
                  ("类型", course.extraKind), ("安排", course.arrangement), ("课程号", course.code),
                  ("教学班", course.group), ("学分", course.credits), ("类别", course.category),
-                 ("考核", course.assessment), ("授课", course.mode),
-                 ("调课", course.adjusted ? "教务系统已标记调课" : "")]
+                 ("考核", course.assessment), ("授课", course.mode)]
         return rows
     }
 
@@ -62,16 +62,30 @@ struct DetailPanel: View {
     let title: String
     let color: Swatch
     let fields: [(String, String)]
+    var showsAdjustment = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(title)
-                .font(.title2.bold())
-                .foregroundStyle(color.ink)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(19)
-                .background(color.fill)
-                .accessibilityAddTraits(.isHeader)
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Text(title)
+                    .font(.title2.bold())
+                    .foregroundStyle(color.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                if showsAdjustment {
+                    Text("调课")
+                        .font(.caption.bold())
+                        .foregroundStyle(Swatch.purple.fill)
+                        .fixedSize()
+                        .padding(.horizontal, 6)
+                        .padding(.vertical, 3)
+                        .background(Swatch.purple.ink, in: .rect(cornerRadius: 5))
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(19)
+            .background(color.fill)
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(.isHeader)
             Grid(alignment: .leading, horizontalSpacing: 22, verticalSpacing: 15) {
                 ForEach(fields.indices, id: \.self) { index in
                     let field = fields[index]
@@ -94,7 +108,7 @@ struct DetailPanel: View {
 
 #if DEBUG
     #Preview("课程详情") {
-        NavigationStack { AcademicDetail(courses: [Examples.schedule().courses[0]]) }
+        NavigationStack { AcademicDetail(courses: [Examples.schedule().courses[3]]) }
             .exampleEnvironment()
     }
 
