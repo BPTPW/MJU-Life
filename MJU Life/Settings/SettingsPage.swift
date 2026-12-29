@@ -23,7 +23,7 @@ struct SettingsPage: View {
                     .listRowBackground(Color.clear)
             }
             if academic.isSignedIn {
-                Section("教务同步") {
+                Section("校园同步") {
                     if let schedule = academic.schedule {
                         Button { navigation.destination = .term } label: {
                             LabeledContent("学期与周次") {
@@ -37,7 +37,10 @@ struct SettingsPage: View {
                     if !academic.isExample {
                         Toggle("自动同步", isOn: $automatic)
                         Button {
-                            Task { if !(await academic.refresh()) { failedSync += 1 } }
+                            Task {
+                                await academic.updates.refresh(academic, life)
+                                if academic.updates.failure != nil { failedSync += 1 }
+                            }
                         } label: {
                             LabeledContent {
                                 if academic.busy { ProgressView() }
@@ -49,7 +52,16 @@ struct SettingsPage: View {
                                     .font(.footnote)
                                 }
                             } label: { Label("立即同步", systemImage: "arrow.triangle.2.circlepath") }
-                        }.disabled(academic.busy || academic.needsLogin)
+                        }.disabled(academic.busy || academic.updates.running)
+                        if let error = academic.updates.failure {
+                            Notice(text: error, symbol: "exclamationmark.triangle")
+                        }
+                        if automatic {
+                            Text((academic.inbox.fastUntil ?? .distantPast) > Date.now
+                                 ? "申请进行中，每 15 分钟尝试同步。后台执行时间由系统决定。"
+                                 : "每小时尝试同步课表、考试、学工消息和宿舍余电。后台执行时间由系统决定。")
+                                .font(.footnote).foregroundStyle(Color.muted)
+                        }
                     }
                     if let message = academic.message {
                         Notice(text: message, symbol: "exclamationmark.triangle")

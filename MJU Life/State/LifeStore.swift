@@ -97,6 +97,13 @@ final class LifeStore {
         let active = new ? binding : try await services.signIn(binding)
         try Task.checkCancellation()
         if !new, try await self.binding(water: false)?.secret != binding.secret { throw CancellationError() }
+        if new {
+            let summary = try await services.laundryAccount(active)
+            try Task.checkCancellation()
+            try await vault.save(JSONEncoder().encode(active), for: .xiaoyi)
+            replaceLaundry(summary.running ?? [])
+            return summary
+        }
         try await vault.save(JSONEncoder().encode(active), for: .xiaoyi)
         let summary = try await services.laundryAccount(active)
         if let runs = summary.running, try await self.binding(water: false)?.secret == active.secret {

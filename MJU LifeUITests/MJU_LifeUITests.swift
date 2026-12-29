@@ -86,6 +86,7 @@ final class MJU_LifeUITests: XCTestCase {
         capture("消息")
         app.tabBars.buttons["学习"].tap()
         tap("成绩")
+        XCTAssertTrue(app.staticTexts["93"].waitForExistence(timeout: 4))
         capture("成绩")
         app.tabBars.buttons["学工"].tap()
         capture("学工")

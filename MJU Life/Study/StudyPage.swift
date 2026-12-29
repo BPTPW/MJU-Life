@@ -14,8 +14,8 @@ struct StudyPage: View {
         VStack(spacing: 0) {
             header(academic.schedule)
             if let schedule = academic.schedule {
-                if section == "成绩" { GradeList(term: schedule.term) }
-                else { content(schedule).id(schedule.term) }
+                if section == "成绩" { GradeList(term: schedule.term).transition(.identity) }
+                else { content(schedule).id(schedule.term).transition(.identity) }
             } else {
                 ScrollView {
                     if !academic.isSignedIn { LoginInvitation().padding(19) }

@@ -38,6 +38,11 @@ actor StudentStorage {
 
     func restore() async throws -> (String, StudentArchive?)? {
         guard let identity = try await identity() else { return nil }
+        // Upgrade older on-device items so scheduled refresh can run with the screen locked.
+        if UserDefaults.standard.bool(forKey: "campusStorageUpgraded") == false {
+            try await vault.save(JSONEncoder().encode(identity), for: .identity)
+            UserDefaults.standard.set(true, forKey: "campusStorageUpgraded")
+        }
         let cache = try? file.read()
         let archive = cache?.identity == identity.id ? cache?.archive : nil
         return (identity.credentials.username, archive)

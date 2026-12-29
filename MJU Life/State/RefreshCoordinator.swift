@@ -18,14 +18,16 @@ final class RefreshCoordinator {
         UserDefaults.standard.object(forKey: "automaticRefresh") as? Bool ?? true
     }
 
-    static func schedule(_ inbox: Inbox) {
+    static func schedule(_ inbox: Inbox, respectLastSuccess: Bool = false) {
         let scheduler = BGTaskScheduler.shared
         guard automatic else {
             scheduler.cancel(taskRequestWithIdentifier: identifier)
             return
         }
         let request = BGAppRefreshTaskRequest(identifier: identifier)
-        request.earliestBeginDate = Date.now.addingTimeInterval(interval(fastUntil: inbox.fastUntil, now: .now))
+        let start = respectLastSuccess ? inbox.lastSuccess ?? .now : .now
+        let next = start.addingTimeInterval(interval(fastUntil: inbox.fastUntil, now: .now))
+        request.earliestBeginDate = max(next, Date.now.addingTimeInterval(60))
         try? scheduler.submit(request)
     }
 
@@ -40,6 +42,7 @@ final class RefreshCoordinator {
             }
         }
         guard !Task.isCancelled else { return }
+        if Self.automatic { Self.schedule(academic.inbox, respectLastSuccess: true) }
         let first = !started
         started = true
         var entering = true

@@ -97,10 +97,9 @@ struct RunDetail: View {
     var body: some View {
         VStack(spacing: 20) {
             IconTile(name: run.kind.symbol, swatch: .mint, size: 60)
-            if let serial = run
-                .machine { Text("设备 \(serial)").font(.subheadline).foregroundStyle(Color.muted) }
+            if let serial = run.machine, !serial.hasPrefix("xiaoyi:") { Text("设备 \(serial)").font(.subheadline).foregroundStyle(Color.muted) }
             if !run.label.isEmpty { Text(run.label).font(.headline) }
-            if life.runs.contains(run), run.interval.end > navigation.now {
+            if let run = life.runs.first(where: { $0.id == self.run.id }), run.interval.end > navigation.now {
                 CountdownText(to: run.interval.end).font(.system(
                     size: 46,
                     weight: .bold,
