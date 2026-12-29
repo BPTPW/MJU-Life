@@ -62,33 +62,40 @@ extension CampusServices {
         return AccountBinding(phone: account.phone, secret: token.isEmpty ? account.secret : token, area: area.isEmpty ? account.area : area)
     }
 
+    private func money(_ raw: String) -> String {
+        guard let value = Double(raw), value.isFinite else { return "—" }
+        return String(format: "%.2f", value)
+    }
+
     func laundryAccount(_ account: AccountBinding) async throws -> AccountSummary {
         let result = try await washer("userInfo/getUserInfo", account, [("areaCode", account.area)])
         guard let row = result["rsObj"] as? JSONMap else { throw CampusError.expired }
         var summary = AccountSummary(fields: [row.text("nickname"), row.text("areaName"),
-            "余额　¥" + row.text("remainMoney"), "次卡　" + row.text("cardCounts"), "月卡　" + row.text("monthCount")])
+            "余额　¥" + money(row.text("remainMoney")), "次卡　" + row.text("cardCounts"), "月卡　" + row.text("monthCount")])
         let history = try? await washer("operInfo/getOperList2", account, [("pageNum","1"),("pageSize","15")])
         guard let rows = history?["rsObj"] as? [JSONMap] else {
             summary.history = ["暂时无法获取洗衣记录"]
             return summary
         }
         summary.running = []
+        var incomplete = false
         for item in rows {
             let name = item.text("deviceName")
             let status = item.text("defineUseStatusDetail")
             let info = [name, item.text("washDetail","defineUseType"), status, item.text("begTime","payTime")]
             summary.history.append(info.filter { !$0.isEmpty }.joined(separator: " · "))
-            guard !name.isEmpty, status.contains("进行中") || status.contains("洗衣中") else { continue }
+            guard !name.isEmpty, status.contains("进行") || status.contains("洗衣中") else { continue }
             let result = try? await washer("device/getDevice", account, [("deviceName", name)])
             guard let device = result?["rsObj"] as? JSONMap,
                   Int(device.text("status")) == 2, let minutes = Int(device.text("leftMinutes")), minutes > 0 else {
-                summary.running = nil
+                incomplete = true
                 continue
             }
             let now = Date.now
             let label = ["小依", name, item.text("washDetail")].filter { !$0.isEmpty }.joined(separator: " · ")
             summary.running?.append(LaundryRun(kind: .washer, label: label, interval: DateInterval(start: now, duration: Double(minutes)*60), machine: "xiaoyi:" + name))
         }
+        if incomplete && summary.running?.isEmpty == true { summary.running = nil }
         return summary
     }
 
@@ -108,9 +115,9 @@ extension CampusServices {
         guard let member else { throw CampusError.malformed("无法从充值或退款记录核对手机号与 UID，请检查后重试。") }
         let logs = try await rows("xcxApi/walletLogs", size: 15)
         var fields = [member.text("school"), "UID　" + account.secret]
-        if let latest = logs.first, !latest.text("balance").isEmpty { fields.append("最近流水余额　¥" + latest.text("balance")) }
+        if let latest = logs.first, !latest.text("balance").isEmpty { fields.append("最近流水余额　¥" + money(latest.text("balance"))) }
         return AccountSummary(fields: fields, history: logs.map {
-            [$0.text("type","title"), $0.text("sign") + "¥" + $0.text("money"), $0.text("add_time")].joined(separator: " · ")
+            [$0.text("type","title"), $0.text("sign") + "¥" + money($0.text("money")), $0.text("add_time")].joined(separator: " · ")
         })
     }
 }

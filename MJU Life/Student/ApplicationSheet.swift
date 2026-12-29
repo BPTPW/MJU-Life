@@ -13,6 +13,8 @@ struct ApplicationSheet: View {
     @State private var confirming = false
     @State private var official = false
     @State private var submitted = false
+    @State private var savedContact: [String: String] = [:]
+    @State private var previousIDs: Set<String>?
 
     var body: some View {
         content
@@ -38,9 +40,9 @@ struct ApplicationSheet: View {
         .task { await load() }
         .sheet(isPresented: $official) {
             NavigationStack {
-                OfficialForm(service: service, client: academic.student, row: row)
+                OfficialForm(service: service, client: academic.student, row: row, contact: savedContact)
                     .navigationTitle("学工系统").navigationBarTitleDisplayMode(.inline)
-                    .toolbar { Button("完成") { official = false; dismiss() } }
+                    .toolbar { Button("完成") { official = false; Task { await finishOfficial() } } }
             }
         }
     }
@@ -66,7 +68,9 @@ struct ApplicationSheet: View {
                             if field.id == "qjsqBeforeTip" && !field.display.isEmpty {
                                 Text(field.display).font(.subheadline)
                             } else if !field.hidden {
-                                if row == nil && field.editable {
+                                if row == nil && field.optionalUpload {
+                                    Button("如需上传附件，请改用学校表单") { openOfficial() }
+                                } else if row == nil && field.editable {
                                     ApplicationInput(field: field, value: input(field))
                                 } else if !field.display.isEmpty {
                                     LabeledContent(field.label, value: field.display).textSelection(.enabled)
@@ -77,7 +81,7 @@ struct ApplicationSheet: View {
                 }
             }
             if !busy && !submitted && (issue != nil || (row == nil && form?.supported == false)) {
-                Button("打开学校原表单") { official = true }
+                Button("打开学校原表单") { openOfficial() }
             }
         }
     }
@@ -91,15 +95,44 @@ struct ApplicationSheet: View {
         defer { busy = false }
         do {
             let credentials = try await academic.studentCredentials()
-            let result = try await academic.student.applicationForm(credentials, service: service, row: row)
-            form = result
             if service == .vacation, row == nil, let data = try? await KeychainStore.shared.data(for: .emergency),
                let last = try? JSONDecoder().decode([String:String].self, from: data), last["owner"] == credentials.username {
-                for field in result.fields where field.editable {
-                    if let key = field.emergency { values[field.id] = last[key] }
-                }
+                savedContact = last.filter { ["name", "phone"].contains($0.key) }
+            }
+            let result = try await academic.student.applicationForm(credentials, service: service, row: row)
+            form = result
+            for field in result.fields where field.editable {
+                if let key = field.emergency { values[field.id] = savedContact[key] }
             }
         } catch { issue = AcademicStore.explain(error) }
+    }
+
+    private func openOfficial() {
+        Task {
+            busy = true
+            if service == .vacation, row == nil, let credentials = try? await academic.studentCredentials(),
+               let list = try? await academic.student.applications(credentials, service: service) {
+                previousIDs = Set(list.map(\.id))
+            }
+            busy = false
+            official = true
+        }
+    }
+
+    // Only remember values from a newly confirmed server record, never an abandoned draft.
+    private func finishOfficial() async {
+        busy = true
+        defer { dismiss() }
+        guard service == .vacation, row == nil, let previousIDs,
+              let credentials = try? await academic.studentCredentials(),
+              let list = try? await academic.student.applications(credentials, service: service),
+              let latest = list.first(where: { !previousIDs.contains($0.id) && $0.status != "cg" }),
+              let details = try? await academic.student.applicationForm(credentials, service: service, row: latest) else { return }
+        var contact = ["owner": credentials.username]
+        for field in details.fields {
+            if let key = field.emergency, !field.value.isEmpty { contact[key] = field.value }
+        }
+        if contact.count > 1 { try? await KeychainStore.shared.save(JSONEncoder().encode(contact), for: .emergency) }
     }
 
     private func submit() async {
@@ -193,9 +226,37 @@ struct OfficialForm: UIViewRepresentable {
     let client: AcademicClient
     let row: StudentApplication?
 
+    var contact: [String: String] = [:]
+
     func makeUIView(context: Context) -> WKWebView {
         let config = WKWebViewConfiguration()
         config.websiteDataStore = .nonPersistent()
+        if service == .vacation, row == nil, !contact.isEmpty,
+           let data = try? JSONEncoder().encode(contact) {
+            let script = """
+            if (location.origin === 'https://xgxt.mju.edu.cn' && location.pathname === '/apply/lxqxdj') {
+                const saved = \(String(decoding: data, as: UTF8.self));
+                const observer = new MutationObserver(() => {
+                    for (const label of document.querySelectorAll('label')) {
+                        const text = label.textContent.replace(/[ *：:]/g, '');
+                        const key = text === '紧急联系人姓名' ? 'name' :
+                            ['紧急联系人联系方式','紧急联系人电话'].includes(text) ? 'phone' : null;
+                        const input = label.closest('.el-form-item')?.querySelector('input');
+                        if (!key || !saved[key] || !input || input.disabled || input.readOnly) continue;
+                        if (!input.value) {
+                            input.value = saved[key];
+                            input.dispatchEvent(new Event('input', { bubbles: true }));
+                        }
+                        delete saved[key];
+                    }
+                    if (!Object.keys(saved).length) observer.disconnect();
+                });
+                observer.observe(document.body, { childList: true, subtree: true });
+            }
+            """
+            config.userContentController.addUserScript(WKUserScript(source: script, injectionTime: .atDocumentEnd,
+                                                                      forMainFrameOnly: true, in: .defaultClient))
+        }
         let view = WKWebView(frame: .zero, configuration: config)
         Task {
             for cookie in await client.studentCookies() where cookie.domain == "xgxt.mju.edu.cn" {

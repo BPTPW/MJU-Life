@@ -10,8 +10,9 @@ nonisolated struct StudentField: Identifiable, Sendable {
     }
 
     var isRange: Bool { kind.hasSuffix("range") || id.contains("|") }
+    var optionalUpload: Bool { kind == "upload" && !required }
     var emergency: String? {
-        if label.contains("紧急联系人姓名") { return "name" }
+        if label.contains("紧急联系人姓名") || label == "紧急联系人" { return "name" }
         if label.contains("紧急联系人联系方式") || label.contains("紧急联系人电话") { return "phone" }
         return nil
     }
@@ -47,9 +48,10 @@ nonisolated struct StudentForm: Sendable {
         let parts = url.split(separator: "|").map(String.init)
         submitPath = "bizFlow/apply/\(service.rawValue).zf"
         sendJSON = parts.last?.lowercased() == "json"
-        supported = parts.first == "/" + submitPath && (parts.count == 1 || sendJSON || parts.last == "urlencoded")
+        let allowedPaths = ["/" + submitPath, submitPath, "/zftal-xgxt-web/" + submitPath]
+        supported = allowedPaths.contains(parts.first ?? "") && (parts.count == 1 || (parts.count == 2 && (sendJSON || parts.last == "urlencoded")))
             && fields.contains(where: \.editable) && !fields.contains {
-                $0.editable && (["upload", "signature", "cascader", "cascaderlast", "table", "custom", "expression"].contains($0.kind)
+                $0.editable && !$0.optionalUpload && (["upload", "signature", "cascader", "cascaderlast", "table", "custom", "expression"].contains($0.kind)
                 || (["radio", "select", "checkbox"].contains($0.kind) && $0.choices.isEmpty)
                 || $0.id.hasPrefix("arr:"))
             }
@@ -63,6 +65,9 @@ nonisolated struct StudentForm: Sendable {
             let parts = input.components(separatedBy: "~")
             if field.editable && field.required && (parts.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty } || (field.isRange && parts.count != 2)) {
                 throw CampusError.malformed("请填写\(field.label)。")
+            }
+            if field.editable && field.isRange, parts.count == 2, !parts[1].isEmpty, parts[0] > parts[1] {
+                throw CampusError.malformed("结束时间不能早于开始时间。")
             }
             if field.id.contains("|") {
                 for (index, code) in field.id.components(separatedBy: "|").enumerated() {

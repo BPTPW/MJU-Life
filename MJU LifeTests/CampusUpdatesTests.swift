@@ -79,8 +79,8 @@ struct CampusUpdatesTests {
         let form = try StudentForm(data, service: .leave)
         #expect(form.sendJSON && form.supported)
         #expect(throws: CampusError.self) { try form.payload([:]) }
-        let body = try form.payload(["ks|js":"start~end","xh":"changed"])
-        #expect(body["ks"] == "start" && body["js"] == "end")
+        let body = try form.payload(["ks|js":"2026-06-02 09:00:00~2026-06-02 16:00:00","xh":"changed"])
+        #expect(body["ks"] == "2026-06-02 09:00:00" && body["js"] == "2026-06-02 16:00:00")
         #expect(body["TIP-1"] == nil && body["xh"] == "example")
         #expect(form.fields[2].emergency == "phone")
     }
@@ -161,7 +161,8 @@ extension CampusUpdatesTests {
         #expect(washer.running?.count == 1)
         #expect(washer.running?.first?.interval.duration == 1200)
         let water = AccountBinding(phone: "example", secret: "11")
-        #expect(try await api.waterAccount(water).fields.contains("最近流水余额　¥8.8"))
+        let summary = try await api.waterAccount(water)
+        #expect(summary.fields.contains("最近流水余额　¥8.80"))
         await server.mismatch()
         await #expect(throws: CampusError.self) { try await api.waterAccount(water) }
         let calls = await server.calls
