@@ -55,15 +55,25 @@ final class AcademicStore {
         while busy {
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
         }
-        guard !isExample, !Task.isCancelled, var next = archive else { return }
+        guard !isExample, !Task.isCancelled, archive != nil else { return }
         busy = true
-        gradeError = nil
         defer { busy = false }
+        await updateGrades()
+    }
+
+    // Called under the same busy flag as schedule writes, so neither cache overwrites the other.
+    private func updateGrades() async {
+        guard var next = archive, !Task.isCancelled else { return }
+        gradeError = nil
         do {
-            next.result.grades = try await client.grades(storage.credentials(), term: next.result.schedule.term)
+            let term = next.result.schedule.term
+            let rows = try await client.grades(storage.credentials(), term: term)
             try Task.checkCancellation()
+            let messages = GradeChanges.messages(from: next.result.grades, to: rows, term: term)
+            next.result.grades = rows
             try await storage.save(next, newLogin: nil)
             archive = next
+            if !messages.isEmpty { inbox.append(messages) }
         } catch { if !Task.isCancelled { gradeError = Self.explain(error) } }
     }
 
@@ -150,6 +160,7 @@ final class AcademicStore {
             isExample = false
             loginClient = nil
             captcha = nil
+            await updateGrades()
             return true
         } catch let challenge as CaptchaRequired {
             captcha = challenge.image
@@ -165,6 +176,7 @@ final class AcademicStore {
                 loginClient = nil
             }
             if !Task.isCancelled { message = Self.explain(error) }
+            if !isLogin && !needsLogin { await updateGrades() }
         }
         return false
     }
@@ -185,6 +197,7 @@ final class AcademicStore {
             if !isExample { try? await KeychainStore.shared.remove(.emergency) }
             username = nil
             archive = nil
+            gradeError = nil
             message = nil
             captcha = nil
             needsLogin = false
@@ -221,6 +234,7 @@ final class AcademicStore {
             inbox.append([
                 CampusMessage(category: .course, title: "调课 · 高等数学", body: "原　第 5 周 周二 第 1–2 节\n现　第 5 周 周三 第 3–4 节"),
                 CampusMessage(category: .exam, title: "新增考试 · 大学英语", body: "第 16 周 周二 09:00 · 教学楼 203"),
+                CampusMessage(category: .grade, title: "成绩公布 · 高等数学", body: "成绩 93 · 绩点 4.3"),
                 CampusMessage(category: .student, title: "假期去向登记申请已通过", body: "请按计划返校。", unread: false),
                 CampusMessage(category: .power, title: "电量预警", body: "宿舍剩余 28 度，请及时充值。", unread: false)
             ], notify: false)

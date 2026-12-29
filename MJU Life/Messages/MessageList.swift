@@ -3,6 +3,8 @@ import SwiftUI
 struct MessageList: View {
     @Environment(AcademicStore.self) private var academic
     @Environment(LifeStore.self) private var life
+    @State private var highlighted: Set<String> = []
+    @State private var visible = false
     @State private var selected = "全部"
     @Environment(\.accessibilityReduceMotion) private var reduce
 
@@ -11,11 +13,11 @@ struct MessageList: View {
         let rows = inbox.messages.filter { selected == "全部" || $0.category.rawValue == selected }
         let tabs = CampusTabs(
             labels: ["全部"] + CampusMessage.Category.allCases.map(\.rawValue), value: $selected)
-        VStack(spacing: 4) {
-            ViewThatFits {
+        VStack(alignment: .leading, spacing: 4) {
+            ViewThatFits(in: .horizontal) {
                 tabs.fixedSize()
                 ScrollView(.horizontal) { tabs }.scrollIndicators(.hidden)
-            }.padding(.horizontal, 12)
+            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
             ScrollView {
                 LazyVStack(spacing: 12) {
                     if let error = inbox.error ?? academic.updates.failure {
@@ -25,12 +27,7 @@ struct MessageList: View {
                         ContentUnavailableView("暂无消息", systemImage: "tray", description: Text("下拉刷新校园数据"))
                     }
                     ForEach(rows) { item in
-                        Button {
-                            inbox.read(item.id)
-                        } label: {
-                            MessageCard(message: item)
-                        }
-                        .buttonStyle(.plain)
+                        MessageCard(message: item, highlighted: highlighted.contains(item.id))
                     }
                 }.padding(18).animation(.campus(reduce), value: selected)
             }
@@ -39,19 +36,33 @@ struct MessageList: View {
         .background(Color.canvas)
         .navigationTitle("消息")
         .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            Button("全部已读") { inbox.read() }.disabled(inbox.unread == 0)
+        .onAppear {
+            visible = true
+            acknowledge(inbox)
         }
+        .onChange(of: inbox.unread) {
+            if visible { acknowledge(inbox) }
+        }
+        .onDisappear {
+            visible = false
+            highlighted.removeAll()
+        }
+    }
+
+    private func acknowledge(_ inbox: Inbox) {
+        highlighted.formUnion(inbox.markAllRead())
     }
 }
 
 struct MessageCard: View {
     let message: CampusMessage
+    var highlighted = false
 
     private var swatch: Swatch {
         switch message.category {
         case .course: .blue
         case .exam: .purple
+        case .grade: .pink
         case .student: .mint
         case .power: .amber
         }
@@ -68,8 +79,8 @@ struct MessageCard: View {
                     Text(message.date, format: .dateTime.month().day().hour().minute())
                         .font(.caption).foregroundStyle(Color.muted)
                 }
-                if message.unread {
-                    Circle().fill(.red).frame(width: 9, height: 9).accessibilityLabel("未读")
+                if highlighted || message.unread {
+                    Circle().fill(.red).frame(width: 9, height: 9).accessibilityLabel("新消息").accessibilityIdentifier("newMessageDot")
                 }
             }
             Text(message.title).font(.headline).foregroundStyle(Color.ink)

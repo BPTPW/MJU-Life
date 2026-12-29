@@ -90,7 +90,10 @@ final class RefreshCoordinator {
     private func refreshSchedule(_ academic: AcademicStore) async -> String? {
         guard academic.isSignedIn else { return nil }
         if academic.needsLogin { return "教务登录" }
-        return await academic.refresh() ? nil : "课表与考试"
+        let scheduleUpdated = await academic.refresh()
+        if academic.needsLogin { return "教务登录" }
+        if academic.gradeError != nil { return scheduleUpdated ? "成绩" : "课表、考试与成绩" }
+        return scheduleUpdated ? nil : "课表与考试"
     }
 
     private func refreshNotices(_ academic: AcademicStore, _ client: AcademicClient) async -> String? {

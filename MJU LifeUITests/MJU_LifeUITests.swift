@@ -80,10 +80,19 @@ final class MJU_LifeUITests: XCTestCase {
     func testNewPages() {
         start(demo: true)
         tap("openMessages")
-        for category in ["调课", "考试", "学工", "用电", "全部"] {
+        XCTAssertFalse(app.buttons["全部已读"].exists)
+        for category in ["调课", "考试", "成绩", "学工", "用电", "全部"] {
             tap("filter-" + category)
         }
         capture("消息")
+        tap("filter-成绩")
+        XCTAssertTrue(app.staticTexts["成绩公布 · 高等数学"].waitForExistence(timeout: 4))
+        let dot = app.descendants(matching: .any)["newMessageDot"].firstMatch
+        XCTAssertTrue(dot.waitForExistence(timeout: 3))
+        app.navigationBars["消息"].buttons.firstMatch.tap()
+        tap("openMessages")
+        XCTAssertTrue(app.navigationBars["消息"].waitForExistence(timeout: 4))
+        XCTAssertFalse(dot.exists)
         app.tabBars.buttons["学习"].tap()
         tap("成绩")
         XCTAssertTrue(app.buttons["grade-0"].waitForExistence(timeout: 4))

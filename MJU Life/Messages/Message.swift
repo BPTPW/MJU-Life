@@ -4,6 +4,7 @@ nonisolated struct CampusMessage: Identifiable, Codable, Equatable {
     enum Category: String, Codable, CaseIterable {
         case course = "调课"
         case exam = "考试"
+        case grade = "成绩"
         case student = "学工"
         case power = "用电"
     }

@@ -40,6 +40,22 @@ struct CampusUpdatesTests {
         #expect(grade.score == "通过" && grade.credits == "2")
     }
 
+    @Test func gradePublications() throws {
+        let math = try Grade(["kcmc": "数学", "kch": "A", "cj": "93", "jd": "4.3"])
+        let pending = try Grade(["kcmc": "数学", "kch": "A", "cj": "待公布"])
+        let revised = try Grade(["kcmc": "数学", "kch": "A", "cj": "94"])
+        let pe = try Grade(["kcmc": "体育", "cj": "通过"])
+        #expect(GradeChanges.messages(from: nil, to: [math], term: term).isEmpty)
+        #expect(GradeChanges.messages(from: [], to: [pending], term: term).isEmpty)
+        #expect(GradeChanges.messages(from: [], to: [pe], term: term).count == 1)
+        let rows = GradeChanges.messages(from: [pending, pe], to: [pe, math], term: term)
+        #expect(rows.count == 1)
+        #expect(rows.first?.category == .grade && rows.first?.unread == true)
+        #expect(rows.first?.body.contains("93") == true)
+        #expect(GradeChanges.messages(from: [math, pe], to: [pe, revised], term: term).isEmpty)
+        #expect(GradeChanges.messages(from: [math], to: [revised, math], term: term).count == 1)
+    }
+
     @Test func thresholdAcrossRelaunch() throws {
         let entry = DirectoryEntry(id: "a", name: "一楼", subMenus: nil)
         let room = DormRoom(area: entry, building: entry, room: entry)
@@ -63,7 +79,8 @@ struct CampusUpdatesTests {
         box.receive([row, row])
         #expect(box.unread == 1)
         #expect(box.messages.first?.body == "已通过")
-        box.read()
+        #expect(box.markAllRead() == ["student-1"])
+        #expect(box.markAllRead().isEmpty)
         box.receive([row])
         #expect(box.unread == 0)
         let now = Date.now

@@ -59,7 +59,7 @@ struct SettingsPage: View {
                         if automatic {
                             Text((academic.inbox.fastUntil ?? .distantPast) > Date.now
                                  ? "申请进行中，每 15 分钟尝试同步。后台执行时间由系统决定。"
-                                 : "每小时尝试同步课表、考试、学工消息和宿舍余电。后台执行时间由系统决定。")
+                                 : "每小时尝试同步课表、考试、成绩、学工消息和宿舍余电。后台执行时间由系统决定。")
                                 .font(.footnote).foregroundStyle(Color.muted)
                         }
                     }

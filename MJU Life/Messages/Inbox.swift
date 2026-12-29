@@ -60,11 +60,16 @@ final class Inbox {
         save()
     }
 
-    func read(_ id: String? = nil) {
-        for index in archive.messages.indices where id == nil || archive.messages[index].id == id {
+    /// Keep the red dots for this visit while persisting the read state immediately.
+    @discardableResult
+    func markAllRead() -> Set<String> {
+        var ids = Set<String>()
+        for index in archive.messages.indices where archive.messages[index].unread {
+            ids.insert(archive.messages[index].id)
             archive.messages[index].unread = false
         }
-        save()
+        if !ids.isEmpty { save() }
+        return ids
     }
 
     func power(_ reading: PowerReading?) {
