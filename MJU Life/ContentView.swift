@@ -30,6 +30,9 @@ struct ContentView: View {
             Tab("学习", systemImage: "calendar", value: MainTab.study) {
                 NavigationStack { StudyPage() }
             }
+            Tab("学工", systemImage: "person.text.rectangle.fill", value: MainTab.student) {
+                NavigationStack { StudentPage() }
+            }
             Tab("生活", systemImage: "square.grid.2x2.fill", value: MainTab.life) {
                 NavigationStack { LifePage() }
             }

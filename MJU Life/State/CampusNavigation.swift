@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum MainTab: Hashable { case activity, study, life, settings }
+enum MainTab: Hashable { case activity, study, student, life, settings }
 
 enum Destination: Identifiable {
     case login, term, timer, power, washer, xiaoyi, water
