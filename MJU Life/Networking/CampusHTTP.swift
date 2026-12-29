@@ -28,6 +28,7 @@ nonisolated extension Dictionary where Key == String, Value == Any {
 
 nonisolated enum CampusHTTP {
     static let auth = URL(string: "https://authserver.mju.edu.cn/authserver/")!
+    static let student = URL(string: "https://xgxt.mju.edu.cn/zftal-xgxt-web/")!
     static let school = URL(string: "http://jwgl.mju.edu.cn/jwglxt/")!
     static let entry = URL(string: "/sso/zfiotlogin", relativeTo: school)!.absoluteURL
     static let login = url(
@@ -123,6 +124,10 @@ final nonisolated class PrivateSession: NSObject, HTTPTransport, URLSessionTaskD
     }
 
     deinit { session.invalidateAndCancel() }
+
+    func cookies(for url: URL) -> [HTTPCookie] {
+        session.configuration.httpCookieStorage?.cookies(for: url) ?? []
+    }
 
     func send(_ request: URLRequest) async throws -> HTTPReply {
         let (data, response) = try await session.data(for: request, delegate: self)

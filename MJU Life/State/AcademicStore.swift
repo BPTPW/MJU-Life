@@ -8,6 +8,14 @@ final class AcademicStore {
     @ObservationIgnored private var loginClient: AcademicClient?
     @ObservationIgnored private var lastAutomaticAttempt: Date?
     private var archive: StudentArchive?
+    private(set) var student = AcademicClient(portal: .student)
+
+    func studentCredentials() async throws -> Credentials {
+        guard !isExample, let username else { throw CampusError.expired }
+        let current = try await storage.credentials()
+        guard current.username == username else { throw CampusError.expired }
+        return current
+    }
 
     private(set) var username: String?
     private(set) var busy = false
@@ -121,15 +129,15 @@ final class AcademicStore {
         message = nil
         defer { busy = false }
         do {
-            let result = try await client.sync(credentials, term: term, code: code)
+            var result = try await client.sync(credentials, term: term, code: code)
             try Task.checkCancellation()
             var next = archive.flatMap { !isExample && username == credentials.username ? $0 : nil }
                 ?? StudentArchive(result: result)
-            var result = result
             if next.result.schedule.term.id == result.schedule.term.id { result.grades = next.result.grades }
             next.store(result)
             try await storage.save(next, newLogin: isLogin ? credentials : nil)
             username = credentials.username
+            if isLogin { student = AcademicClient(portal: .student) }
             self.client = client
             archive = next
             restored = true
@@ -163,6 +171,7 @@ final class AcademicStore {
         do {
             if !isExample { try await storage.clear() }
             client = AcademicClient()
+            student = AcademicClient(portal: .student)
             loginClient = nil
             username = nil
             archive = nil

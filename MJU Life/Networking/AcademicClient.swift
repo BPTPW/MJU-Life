@@ -12,11 +12,24 @@ nonisolated struct CaptchaRequired: LocalizedError {
 
 /// One instance per signed-in student. Starting a different login uses a fresh cookie jar.
 actor AcademicClient {
+    nonisolated enum Portal: Sendable {
+        case academic, student
+
+        var base: URL { self == .academic ? CampusHTTP.school : CampusHTTP.student }
+        var login: URL {
+            guard self == .student else { return CampusHTTP.login }
+            let entry = base.appending(path: "teacher/xtgl/index/check.zf")
+            return CampusHTTP.url(CampusHTTP.auth.appending(path: "login"), query: [("service", entry.absoluteString)])
+        }
+    }
+
+    private let portal: Portal
     private let transport: any HTTPTransport
     private var authenticated = false
     private var pendingForm: CASForm?
 
-    init(transport: any HTTPTransport = PrivateSession()) {
+    init(transport: any HTTPTransport = PrivateSession(), portal: Portal = .academic) {
+        self.portal = portal
         self.transport = transport
     }
 
@@ -46,7 +59,7 @@ actor AcademicClient {
                                      String(Int(Date.now.timeIntervalSince1970 * 1000))
                                  )])
         let result = try await fetch(
-            CampusHTTP.request(url, referer: CampusHTTP.login),
+            CampusHTTP.request(url, referer: portal.login),
             authentication: true
         )
         guard CampusHTTP.sameOrigin(result.url, CampusHTTP.auth), !result.body.isEmpty,
@@ -61,8 +74,8 @@ actor AcademicClient {
             form = pendingForm
         } else {
             pendingForm = nil
-            let page = try await fetch(CampusHTTP.request(CampusHTTP.login), authentication: true)
-            if CampusHTTP.sameOrigin(page.url, CampusHTTP.school) {
+            let page = try await fetch(CampusHTTP.request(portal.login), authentication: true)
+            if CampusHTTP.sameOrigin(page.url, portal.base) {
                 try await initializeMenu()
                 return
             }
@@ -88,10 +101,10 @@ actor AcademicClient {
         let request = CampusHTTP.request(
             form.action,
             body: fields.sorted { $0.key < $1.key },
-            referer: CampusHTTP.login
+            referer: portal.login
         )
         let result = try await fetch(request, authentication: true)
-        guard CampusHTTP.sameOrigin(result.url, CampusHTTP.school), !isLoginPage(result) else {
+        guard CampusHTTP.sameOrigin(result.url, portal.base), !isLoginPage(result) else {
             if result.html.contains("fm1") { throw CampusError.rejected }
             throw CampusError.verification
         }
@@ -102,7 +115,7 @@ actor AcademicClient {
         let request = CampusHTTP.request(
             CampusHTTP.auth.appending(path: path),
             ajax: true,
-            referer: CampusHTTP.login
+            referer: portal.login
         )
         let reply = try await fetch(request, authentication: true)
         guard CampusHTTP.sameOrigin(reply.url, CampusHTTP.auth)
@@ -111,7 +124,8 @@ actor AcademicClient {
     }
 
     private func initializeMenu() async throws {
-        _ = try await school("xtgl/index_initMenu.html")
+        if portal == .academic { _ = try await school("xtgl/index_initMenu.html") }
+        else { _ = try await studentData("teacher/xtgl/login/getCurrentUser.zf") }
     }
 
     func school(_ path: String, form: [(String, String)]? = nil,
@@ -121,6 +135,33 @@ actor AcademicClient {
         let ref = referer.flatMap { URL(string: $0, relativeTo: CampusHTTP.school)?.absoluteURL }
         let request = CampusHTTP.request(url, body: form, ajax: form != nil, referer: ref)
         return try await fetch(request)
+    }
+
+    func studentData(_ path: String, query: [(String, String)] = [],
+                     form: [(String, String)]? = nil, json: Data? = nil) async throws -> JSONMap {
+        guard portal == .student else { throw CampusError.unsafeAddress }
+        let base = CampusHTTP.student
+        guard let endpoint = URL(string: path, relativeTo: base)?.absoluteURL,
+              CampusHTTP.sameOrigin(endpoint, base), endpoint.path.hasPrefix("/zftal-xgxt-web/")
+        else { throw CampusError.unsafeAddress }
+        let url = query.isEmpty ? endpoint : CampusHTTP.url(endpoint, query: query)
+        var request = CampusHTTP.request(url, body: form, ajax: true, referer: base)
+        if let json {
+            request.httpMethod = "POST"
+            request.httpBody = json
+            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.setValue("https://xgxt.mju.edu.cn", forHTTPHeaderField: "Origin")
+        }
+        let root = try CampusHTTP.json(await fetch(request).body)
+        if root.text("code") == "-3" { throw CampusError.expired }
+        guard root.text("code") == "0" else {
+            throw CampusError.malformed(root.text("msg").isEmpty ? "学工系统暂时无法完成此操作。" : root.text("msg"))
+        }
+        return root
+    }
+
+    func studentCookies() -> [HTTPCookie] {
+        (transport as? PrivateSession)?.cookies(for: CampusHTTP.student) ?? []
     }
 
     private func isLoginPage(_ reply: HTTPReply) -> Bool {
@@ -141,7 +182,7 @@ actor AcademicClient {
             try Task.checkCancellation()
             guard let url = request.url else { throw CampusError.unsafeAddress }
             let cas = CampusHTTP.sameOrigin(url, CampusHTTP.auth)
-            guard cas || CampusHTTP.sameOrigin(url, CampusHTTP.school)
+            guard cas || CampusHTTP.sameOrigin(url, portal.base)
             else { throw CampusError.unsafeAddress }
             if !authentication &&
                 (cas || url.path.contains("login_slogin.html")) { throw CampusError.expired }
@@ -156,8 +197,7 @@ actor AcademicClient {
             if [301, 302, 303, 307, 308].contains(reply.status), let location = reply.location,
                let next = URL(string: location, relativeTo: url)?.absoluteURL
             {
-                if [307, 308].contains(reply.status),
-                   request.httpBody != nil { throw CampusError.unsafeAddress }
+                if request.httpBody != nil, [307, 308].contains(reply.status) || !authentication { throw CampusError.unsafeAddress }
                 request = CampusHTTP.request(next)
                 continue
             }
