@@ -46,6 +46,7 @@ struct GradeList: View {
                 }
             }.padding(18)
         }
+        .refreshable { await academic.loadGrades() }
         .sheet(item: $selection) { grade in
             NavigationStack { GradeDetail(grade: grade, term: term) }
                 .presentationDetents([.medium, .large])
@@ -53,7 +54,6 @@ struct GradeList: View {
         }
         .campusFeedback(.selection, trigger: selection)
         .task(id: term.id) { await academic.loadGrades() }
-        .refreshable { await academic.loadGrades() }
     }
 }
 
