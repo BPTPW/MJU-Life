@@ -1,0 +1,116 @@
+import Foundation
+import Observation
+import UserNotifications
+
+nonisolated struct PowerThreshold: Codable {
+    var room: DormRoom?
+    var low = false
+
+    mutating func check(_ reading: PowerReading) -> CampusMessage? {
+        let notify = reading.remaining <= 30 && (room != reading.room || !low)
+        room = reading.room
+        low = reading.remaining <= 30
+        guard notify else { return nil }
+        return CampusMessage(category: .power, title: "电量预警",
+                             body: "\(reading.room.name) 剩余 \(reading.remaining.formatted()) 度，请及时充值。")
+    }
+}
+
+@Observable @MainActor
+final class Inbox {
+    private nonisolated struct Archive: Codable {
+        var owner: String?
+        var messages: [CampusMessage] = []
+        var imported = false
+        var threshold = PowerThreshold()
+        var fastUntil: Date?
+        var lastSuccess: Date?
+    }
+
+    private var archive = Archive()
+    private let file = ProtectedFile<Archive>(name: "messages.json")
+    private var persistent = false
+    private(set) var error: String?
+    var messages: [CampusMessage] { archive.messages }
+    var unread: Int { messages.count(where: \.unread) }
+    var lastSuccess: Date? { archive.lastSuccess }
+    var fastUntil: Date? { archive.fastUntil }
+
+    func restore(owner: String?, persistent: Bool) {
+        self.persistent = persistent
+        archive = persistent ? (try? file.read()) ?? Archive() : Archive()
+        if owner != archive.owner {
+            archive.messages.removeAll { $0.category != .power }
+            archive.owner = owner
+            archive.imported = false
+            archive.fastUntil = nil
+            archive.lastSuccess = nil
+            save()
+        }
+    }
+
+    func refreshed(at date: Date) {
+        archive.lastSuccess = date
+        save()
+    }
+
+    func watchApplications(_ active: Bool, now: Date = .now) {
+        archive.fastUntil = active ? now.addingTimeInterval(12 * 3600) : nil
+        save()
+    }
+
+    func read(_ id: String? = nil) {
+        for index in archive.messages.indices where id == nil || archive.messages[index].id == id {
+            archive.messages[index].unread = false
+        }
+        save()
+    }
+
+    func power(_ reading: PowerReading?) {
+        guard let reading else {
+            archive.threshold = PowerThreshold()
+            save()
+            return
+        }
+        if let message = archive.threshold.check(reading) { append([message]) }
+        else { save() }
+    }
+
+    func receive(_ notices: [StudentNotice]) {
+        let first = !archive.imported
+        archive.imported = true
+        var known = Set(archive.messages.map(\.id))
+        var fresh: [CampusMessage] = []
+        for notice in notices {
+            let id = "student-" + notice.id
+            if known.insert(id).inserted {
+                fresh.append(CampusMessage(id: id, category: .student, title: notice.title,
+                                           body: notice.text, date: notice.date, unread: notice.unread))
+            } else if !notice.unread, let index = archive.messages.firstIndex(where: { $0.id == id }) {
+                archive.messages[index].unread = false
+            }
+        }
+        append(fresh, notify: !first)
+    }
+
+    func append(_ incoming: [CampusMessage], notify: Bool = true) {
+        archive.messages.insert(contentsOf: incoming, at: 0)
+        archive.messages.sort { $0.date > $1.date }
+        save()
+        guard persistent, notify, error == nil else { return }
+        for item in incoming where item.unread {
+            let content = UNMutableNotificationContent()
+            content.title = item.title
+            content.body = item.body.isEmpty ? item.category.rawValue + "有新消息" : item.body
+            content.sound = .default
+            content.userInfo = ["inbox": item.id]
+            UNUserNotificationCenter.current().add(.init(identifier: item.id, content: content, trigger: nil)) { _ in }
+        }
+    }
+
+    private func save() {
+        guard persistent else { return }
+        do { try file.write(archive); error = nil }
+        catch { self.error = "消息未能存入本机。" }
+    }
+}

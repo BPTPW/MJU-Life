@@ -10,6 +10,7 @@ final class LifeStore {
         var selectedMachine = ""
     }
 
+    weak var inbox: Inbox?
     private let services: CampusServices
     private let vault: KeychainStore
     private let file = ProtectedFile<Archive>(name: "life.json")
@@ -123,6 +124,7 @@ final class LifeStore {
         defer { powerBusy = false }
         do {
             archive.power = try await services.power(for: room)
+            inbox?.power(archive.power)
             persist()
             return true
         } catch {
@@ -132,6 +134,7 @@ final class LifeStore {
     }
 
     func forgetRoom() {
+        inbox?.power(nil)
         archive.power = nil
         powerError = nil
         persist()

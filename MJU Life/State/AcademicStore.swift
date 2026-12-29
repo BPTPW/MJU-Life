@@ -3,6 +3,7 @@ import Observation
 
 @MainActor @Observable
 final class AcademicStore {
+    let inbox = Inbox()
     private let storage: StudentStorage
     @ObservationIgnored private var client = AcademicClient()
     @ObservationIgnored private var loginClient: AcademicClient?
@@ -40,6 +41,7 @@ final class AcademicStore {
                 username = name
                 self.archive = archive
             }
+            inbox.restore(owner: username, persistent: true)
             restored = true
         } catch { message = CampusError.localStorage.localizedDescription }
     }
@@ -136,6 +138,9 @@ final class AcademicStore {
             if next.result.schedule.term.id == result.schedule.term.id { result.grades = next.result.grades }
             next.store(result)
             try await storage.save(next, newLogin: isLogin ? credentials : nil)
+            let previous = username == credentials.username && !isExample ? schedule : nil
+            if isLogin { inbox.restore(owner: credentials.username, persistent: true) }
+            inbox.append(ScheduleChanges.messages(from: previous, to: result.schedule))
             username = credentials.username
             if isLogin { student = AcademicClient(portal: .student) }
             self.client = client
@@ -173,6 +178,8 @@ final class AcademicStore {
             client = AcademicClient()
             student = AcademicClient(portal: .student)
             loginClient = nil
+            inbox.restore(owner: nil, persistent: !isExample)
+            if !isExample { try? await KeychainStore.shared.remove(.emergency) }
             username = nil
             archive = nil
             message = nil
@@ -202,6 +209,7 @@ final class AcademicStore {
 
         func showExample(_ value: AcademicSchedule) {
             guard !busy, !isSignedIn || isExample else { return }
+            inbox.restore(owner: nil, persistent: false)
             username = "2026000000"
             archive = StudentArchive(result: SyncResult(schedule: value, options: nil))
             restored = true

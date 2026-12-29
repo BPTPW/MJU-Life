@@ -19,10 +19,10 @@ nonisolated enum StudentService: String, Identifiable, Sendable {
 
 nonisolated struct StudentApplication: Identifiable, Hashable {
     let id, instance, form, status, created, ended, stage: String
-    var active: Bool { ["underway", "back", "wait"].contains(status) }
+    var active: Bool { status == "underway" || status == "进行中" }
     var statusTitle: String {
         ["underway": "进行中", "back": "退回", "wait": "待激活", "cg": "草稿",
-         "finish": "已办结", "end": "已终止", "partFinish": "部分办结"][status] ?? "状态待确认"
+         "finish": "通过", "end": "不通过", "partFinish": "部分通过"][status] ?? "状态待确认"
     }
 
     init(_ row: JSONMap) throws {

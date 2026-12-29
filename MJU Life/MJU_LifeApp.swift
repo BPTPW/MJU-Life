@@ -20,6 +20,7 @@ struct MJU_LifeApp: App {
         #else
             let life = LifeStore()
         #endif
+        life.inbox = academic.inbox
         _academic = State(initialValue: academic)
         _life = State(initialValue: life)
     }
