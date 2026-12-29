@@ -1,30 +1,94 @@
-//
-//  MJU_LifeUITests.swift
-//  MJU LifeUITests
-//
-//  Created by co on 2026/12/29.
-//
-
-import Testing
-import XCUIAutomation
+import XCTest
 
 @MainActor
-struct MJU_LifeUITests {
-    let app = XCUIApplication()
+final class MJU_LifeUITests: XCTestCase {
+    private let app = XCUIApplication()
 
-    init() {
-        // UI tests must launch the application that they test.
+    private func start(demo: Bool) {
+        continueAfterFailure = false
+        app.launchArguments = ["--ui-test", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
+        if demo { app.launchArguments.append("--mju-example") }
         app.launch()
+        XCTAssertTrue(app.tabBars.buttons["学习"].waitForExistence(timeout: 10))
     }
 
-    @Test func example() {
-        // Use APIs like `#expect(...)` to check expected conditions.
-
-        // XCUIAutomation Documentation
-        // https://developer.apple.com/documentation/xcuiautomation
-
-        // Swift Testing Documentation
-        // https://developer.apple.com/documentation/testing
+    private func tap(_ key: String) {
+        let button = app.buttons[key].firstMatch
+        XCTAssertTrue(button.waitForExistence(timeout: 5), "未找到按钮 \(key)")
+        button.tap()
     }
 
+    private func capture(_ name: String) {
+        let image = XCTAttachment(screenshot: app.screenshot())
+        image.name = name
+        image.lifetime = .keepAlways
+        add(image)
+    }
+
+    func testStudyAndViewPersistence() {
+        start(demo: true)
+        app.tabBars.buttons["学习"].tap()
+        XCTAssertTrue(app.buttons["course-1-1"].waitForExistence(timeout: 6))
+        capture("课程周表")
+        tap("course-1-1")
+        XCTAssertTrue(app.navigationBars["课程详情"].waitForExistence(timeout: 4))
+        tap("dismissSheet")
+        tap("nextWeek")
+        tap("course-2-6")
+        XCTAssertTrue(app.navigationBars["课程安排"].waitForExistence(timeout: 4))
+        tap("dismissSheet")
+        tap("currentWeek")
+        tap("weekPicker")
+        tap("week-10")
+        tap("showExams")
+        if !app.buttons["exam-0"].waitForExistence(timeout: 2) { tap("examViewMode") }
+        XCTAssertTrue(app.buttons["exam-0"].waitForExistence(timeout: 5))
+        capture("考试列表")
+        tap("exam-0")
+        XCTAssertTrue(app.navigationBars["考试详情"].waitForExistence(timeout: 4))
+        tap("dismissSheet")
+        tap("examViewMode")
+        XCTAssertTrue(app.buttons["weekPicker"].waitForExistence(timeout: 5))
+        capture("考试周表")
+        app.terminate()
+        start(demo: true)
+        app.tabBars.buttons["学习"].tap()
+        tap("showExams")
+        XCTAssertTrue(app.buttons["weekPicker"].waitForExistence(timeout: 5))
+        tap("examViewMode")
+        XCTAssertTrue(app.buttons["exam-0"].waitForExistence(timeout: 4))
+    }
+
+    func testGuestLifeAndLogin() {
+        start(demo: false)
+        capture("活动首页")
+        tap("loginInvitation")
+        XCTAssertTrue(app.secureTextFields["studentPassword"].waitForExistence(timeout: 4))
+        XCTAssertFalse(app.buttons["submitLogin"].isEnabled)
+        capture("统一认证")
+        tap("dismissSheet")
+        app.tabBars.buttons["生活"].tap()
+        capture("生活主页")
+        tap("powerEntry")
+        XCTAssertTrue(app.navigationBars["选择宿舍"].waitForExistence(timeout: 4))
+        tap("dismissSheet")
+        tap("service-乐爽设备")
+        XCTAssertTrue(app.navigationBars["乐爽设备"].waitForExistence(timeout: 4))
+        tap("dismissSheet")
+        tap("service-洗烘计时")
+        tap("startTimer")
+        XCTAssertTrue(app.staticTexts["洗衣计时"].waitForExistence(timeout: 4) ||
+                      app.buttons.matching(NSPredicate(format: "label CONTAINS '洗衣进行中'")).firstMatch.exists)
+        capture("计时中")
+        app.buttons.matching(NSPredicate(format: "label CONTAINS '洗衣进行中'")).firstMatch.tap()
+        tap("stopTimer")
+        tap("确认结束计时")
+        XCTAssertTrue(app.buttons["loginInvitation"].waitForExistence(timeout: 5))
+        app.tabBars.buttons["设置"].tap()
+        XCTAssertTrue(app.buttons["loginSettings"].waitForExistence(timeout: 5))
+        capture("设置主页")
+        tap("loginSettings")
+        XCTAssertTrue(app.textFields["studentID"].waitForExistence(timeout: 4))
+        tap("dismissSheet")
+    }
 }
