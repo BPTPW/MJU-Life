@@ -29,16 +29,24 @@ struct ApplicationInput: View {
                 ForEach(field.choices) { Text($0.label).tag($0.id) }
             }
         } else if field.kind.contains("date") || field.kind.contains("time") {
-            VStack(alignment: .leading) {
+            VStack(alignment: .leading, spacing: 6) {
                 Text(title)
                 dateInput(0)
-                if field.isRange { dateInput(1) }
+                if field.isRange {
+                    Divider()
+                    dateInput(1)
+                }
             }
         } else {
             VStack(alignment: .leading) {
                 Text(title)
                 TextField("请输入", text: $value, axis: .vertical)
                     .keyboardType(field.emergency == "phone" ? .phonePad : .default)
+                if ["请假事由", "备注"].contains(field.label) {
+                    Text("\(value.count) / 500").font(.caption.monospacedDigit())
+                        .foregroundStyle(value.count > 500 ? Color.red : .muted)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                }
             }
         }
     }
@@ -51,11 +59,14 @@ struct ApplicationInput: View {
         let date = field.kind.contains("date")
         format.dateFormat = time ? (date ? "yyyy-MM-dd HH:mm:ss" : "HH:mm:ss") : "yyyy-MM-dd"
         let parts = value.components(separatedBy: "~")
-        let current = index < parts.count ? format.date(from: parts[index]) : nil
+        let current =
+            index < parts.count
+            ? format.date(from: parts[index]) ?? format.date(from: parts[index] + ":00") : nil
         func assign(_ input: Date) {
             var result = value.components(separatedBy: "~")
             while result.count <= index { result.append("") }
-            result[index] = format.string(from: input)
+            let rounded = CampusCalendar.calendar.dateInterval(of: .minute, for: input)?.start ?? input
+            result[index] = format.string(from: rounded)
             value = result.joined(separator: "~")
         }
         let label = field.isRange ? (index == 0 ? "开始" : "结束") : "选择时间"
@@ -65,7 +76,11 @@ struct ApplicationInput: View {
                     label, selection: Binding(get: { current }, set: assign),
                     displayedComponents: time ? (date ? [.date, .hourAndMinute] : .hourAndMinute) : .date)
             } else {
-                Button("选择" + (field.isRange ? label + "时间" : "日期")) { assign(.now) }.buttonStyle(.borderless)
+                Text(label)
+                Spacer()
+                Button("选择时间") { assign(.now) }.buttonStyle(.borderless)
+                    .accessibilityLabel(field.isRange ? "选择" + label + "时间" : "选择时间")
+                    .frame(minHeight: 44)
             }
         }
     }

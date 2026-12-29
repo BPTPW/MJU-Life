@@ -27,7 +27,7 @@ struct ApplicationSheet: View {
                     Button("关闭", systemImage: "xmark") { dismiss() }.disabled(busy).accessibilityIdentifier(
                         "dismissApplication")
                 }
-                if row == nil, let form, form.supported, !submitted, !academic.isExample {
+                if row == nil, let form, !form.requiresSchoolForm(values), !submitted, !academic.isExample {
                     ToolbarItem(placement: .confirmationAction) {
                         Button("提交") {
                             do {
@@ -77,9 +77,14 @@ struct ApplicationSheet: View {
                         ForEach(form.fields) { field in
                             if field.id == "qjsqBeforeTip" && !field.display.isEmpty {
                                 Text(field.display).font(.subheadline)
-                            } else if !field.hidden {
+                            } else if (row == nil ? form.visible(field, values: values) : !field.hidden)
+                                && field.label != "身份证号"
+                            {
                                 if row == nil && field.optionalUpload {
                                     Button("如需上传附件，请改用学校表单") { openOfficial() }
+                                } else if row == nil && field.departureOnly && form.requiresSchoolForm(values)
+                                {
+                                    EmptyView()
                                 } else if row == nil && field.editable {
                                     ApplicationInput(field: field, value: input(field))
                                 } else if !field.display.isEmpty {
@@ -90,7 +95,12 @@ struct ApplicationSheet: View {
                     }
                 }
             }
-            if !busy && !submitted && (issue != nil || (row == nil && form?.supported == false)) {
+            if row == nil, let form, form.supported, form.requiresSchoolForm(values) {
+                Text("离校登记需要学校提供的地址选择或其他联动控件，请在学校表单继续。").font(.footnote)
+            }
+            if !busy && !submitted
+                && (issue != nil || (row == nil && form?.requiresSchoolForm(values) == true))
+            {
                 Button("打开学校原表单") { openOfficial() }
             }
         }
@@ -135,6 +145,11 @@ struct ApplicationSheet: View {
                 previousIDs = Set(list.map(\.id))
             }
             busy = false
+            if service == .vacation, let form {
+                for field in form.fields {
+                    if let key = field.emergency, let value = values[field.id] { savedContact[key] = value }
+                }
+            }
             official = true
         }
     }

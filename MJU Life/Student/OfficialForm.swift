@@ -19,7 +19,7 @@ struct OfficialForm: UIViewRepresentable {
                     const saved = \(String(decoding: data, as: UTF8.self));
                     const observer = new MutationObserver(() => {
                         for (const label of document.querySelectorAll('label')) {
-                            const text = label.textContent.replace(/[ *：:]/g, '');
+                            const text = label.textContent.replace(/[\\s*：:]/g, '');
                             const key = text === '紧急联系人姓名' ? 'name' :
                                 ['紧急联系人联系方式','紧急联系人电话'].includes(text) ? 'phone' : null;
                             const input = label.closest('.el-form-item')?.querySelector('input');

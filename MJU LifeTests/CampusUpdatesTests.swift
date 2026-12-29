@@ -191,3 +191,24 @@ extension CampusUpdatesTests {
         #expect(calls.count(where: { $0 == "walletLogs" }) == 1)
     }
 }
+
+extension CampusUpdatesTests {
+    @Test func departureFieldsFollowSelection() throws {
+        let fields: [JSONMap] = [
+            [
+                "fieldCode": "sflx", "fieldName": "是否离校", "editType": "radio", "editable": true,
+                "required": true,
+                "options": [["value": "1", "label": "是"], ["value": "0", "label": "否"]],
+            ],
+            [
+                "fieldCode": "address", "fieldName": "详细地址", "hidden": true, "editable": true,
+                "required": true,
+            ],
+        ]
+        let data: JSONMap = ["groupFields": [["fields": fields]], "saveUrl": "/bizFlow/apply/lxqxdj.zf"]
+        let form = try StudentForm(data, service: .vacation)
+        #expect(try form.payload(["sflx": "0", "address": "旧地址"])["address"] == nil)
+        #expect(throws: CampusError.self) { try form.payload(["sflx": "1"]) }
+        #expect(try form.payload(["sflx": "1", "address": "示例"])["address"] == "示例")
+    }
+}
