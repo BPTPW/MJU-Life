@@ -9,11 +9,16 @@ struct StudentPage: View {
             VStack(alignment: .leading, spacing: 22) {
                 PageTitle(title: "学工", subtitle: "申请与办理进度")
                 VStack(spacing: 0) {
-                    ServiceRow(title: "请假", description: "提交请假申请，查看审批结果", symbol: "calendar.badge.clock", color: .blue) {
+                    ServiceRow(
+                        title: "请假", description: "提交请假申请，查看审批结果", symbol: "calendar.badge.clock",
+                        color: .blue
+                    ) {
                         selection = .leave
                     }
                     Divider().padding(.leading, 74)
-                    ServiceRow(title: "假期去向登记", description: "登记留校或离校去向", symbol: "suitcase.fill", color: .mint) {
+                    ServiceRow(
+                        title: "假期去向登记", description: "登记留校或离校去向", symbol: "suitcase.fill", color: .mint
+                    ) {
                         selection = .vacation
                     }
                     Divider().padding(.leading, 74)
@@ -44,23 +49,27 @@ struct ApplicationList: View {
     @State private var creating = false
     @State private var loading = false
     @State private var issue: String?
-    private var available: Bool { academic.isSignedIn && !academic.isExample }
+    private var available: Bool { academic.isSignedIn }
 
     var body: some View {
         ScrollView {
             LazyVStack(spacing: 14) {
-                if !academic.isSignedIn { LoginInvitation() }
-                else if academic.isExample { Text("示例模式不访问学工系统") }
-                else {
+                if !academic.isSignedIn {
+                    LoginInvitation()
+                } else {
+                    if academic.isExample { Text("示例数据").font(.caption).foregroundStyle(Color.muted) }
                     if let issue { Notice(text: issue, symbol: "exclamationmark.triangle") }
                     if loading { ProgressView() }
                     if !loading && rows.isEmpty && issue == nil {
-                        ContentUnavailableView("暂无申请", systemImage: "doc.text", description: Text("轻点左下角的加号创建申请"))
+                        ContentUnavailableView(
+                            "暂无申请", systemImage: "doc.text", description: Text("轻点左下角的加号创建申请"))
                     }
                     ForEach(rows) { row in
-                        Button { selection = row } label: {
+                        Button {
+                            selection = row
+                        } label: {
                             ApplicationCard(service: service, row: row)
-                        }.buttonStyle(.plain)
+                        }.buttonStyle(.plain).accessibilityIdentifier("application-" + row.id)
                     }
                 }
             }.padding(19).padding(.bottom, 76)
@@ -70,7 +79,9 @@ struct ApplicationList: View {
         .navigationBarTitleDisplayMode(.inline)
         .overlay(alignment: .bottomLeading) {
             if available {
-                Button { creating = true } label: {
+                Button {
+                    creating = true
+                } label: {
                     Image(systemName: "plus").font(.title2.bold()).frame(width: 46, height: 52)
                 }
                 .buttonStyle(.glassProminent).buttonBorderShape(.circle).tint(.brand)
@@ -91,6 +102,12 @@ struct ApplicationList: View {
 
     private func reload() async {
         guard available, !loading else { return }
+        #if DEBUG
+            if academic.isExample {
+                rows = Examples.applications
+                return
+            }
+        #endif
         loading = true
         defer { loading = false }
         issue = nil
@@ -107,7 +124,9 @@ struct ApplicationList: View {
                 let remaining = try await client.applications(credentials, service: other)
                 guard client === academic.student else { return }
                 academic.inbox.watchApplications(remaining.contains(where: \.active))
-            } else { academic.inbox.watchApplications(true) }
+            } else {
+                academic.inbox.watchApplications(true)
+            }
             RefreshCoordinator.schedule(academic.inbox)
         } catch {
             if !Task.isCancelled { issue = AcademicStore.explain(error) }
@@ -138,17 +157,25 @@ struct ApplicationCard: View {
                     .foregroundStyle(swatch.ink).background(swatch.fill, in: Capsule())
             }
             Text("申请时间　" + row.created).monospacedDigit()
-            if !row.ended.isEmpty { Text("办结时间　" + row.ended).monospacedDigit() }
-            else if !row.stage.isEmpty { Text("当前环节　" + row.stage) }
+            if !row.ended.isEmpty {
+                Text("办结时间　" + row.ended).monospacedDigit()
+            } else if !row.stage.isEmpty {
+                Text("当前环节　" + row.stage)
+            }
         }
         .font(.subheadline).foregroundStyle(Color.ink).padding(18).campusCard()
     }
 }
 
 #if DEBUG
-#Preview { NavigationStack { StudentPage() }.exampleEnvironment() }
-#Preview { NavigationStack { ApplicationList(service: .leave) }.exampleEnvironment() }
-#Preview {
-    ApplicationCard(service: .leave, row: try! StudentApplication(["ID":"1", "FLOW_STATUS":"underway","CREATE_TIME":"2026-09-01 08:00"])).padding()
-}
+    #Preview { NavigationStack { StudentPage() }.exampleEnvironment() }
+    #Preview { NavigationStack { ApplicationList(service: .leave) }.exampleEnvironment() }
+    #Preview {
+        ApplicationCard(
+            service: .leave,
+            row: try! StudentApplication([
+                "ID": "1", "FLOW_STATUS": "underway", "CREATE_TIME": "2026-09-01 08:00",
+            ])
+        ).padding()
+    }
 #endif

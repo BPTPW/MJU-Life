@@ -92,6 +92,26 @@
             )
         }
 
+        static let applications = [
+            try! StudentApplication(["ID": "sample", "FLOW_STATUS": "underway",
+                                    "CREATE_TIME": "2026-09-07 09:00", "ACTNAME": "辅导员审核"]),
+            try! StudentApplication(["ID": "sample2", "FLOW_STATUS": "finish",
+                                    "CREATE_TIME": "2026-06-11 15:00", "ENDTIME": "2026-06-11 17:15"])
+        ]
+
+        static func application(_ service: StudentService, detail: Bool) -> StudentForm {
+            let fields: [JSONMap] = [
+                ["fieldCode": "type", "fieldName": service == .leave ? "请假类型" : "假期去向",
+                 "editable": true, "editType": "select", "defaultValue": detail ? "a" : "",
+                 "options": [["value":"a","label":service == .leave ? "事假" : "离校"],
+                             ["value":"b","label":service == .leave ? "病假" : "留校"]]],
+                ["fieldCode": "start|end", "fieldName": "起止时间", "editType":"datetimerange",
+                 "editable":true, "required":true, "defaultValue": detail ? "2026-09-08 08:00~2026-09-08 17:00" : ""],
+                ["fieldCode": "reason", "fieldName": "备注", "editable": true]
+            ]
+            return try! StudentForm(["groupFields":[["fields":fields]],"saveUrl":"/bizFlow/apply/{bizCode}.zf"], service: service)
+        }
+
         static let run = LaundryRun(kind: .washer, label: "一区 2A · 二层",
                                     interval: DateInterval(
                                         start: .now.addingTimeInterval(-720),
