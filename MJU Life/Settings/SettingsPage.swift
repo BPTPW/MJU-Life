@@ -206,7 +206,7 @@ private struct DebugTimeSettings: View {
                 .disabled(!navigation.isSimulatingTime)
                 .accessibilityIdentifier("restoreSystemTime")
             } footer: {
-                Text("模拟时间从选定的北京时间继续走。模拟期间暂停实时活动，模拟计时仅在 App 内显示。重启 App 会恢复系统时间。")
+                Text("模拟时间从选定的北京时间继续走，并用于锁屏和灵动岛的实时活动。模拟计时不会发送到点通知。重启 App 会恢复系统时间。")
             }
         }
         .navigationTitle("模拟时间").navigationBarTitleDisplayMode(.inline)
