@@ -1,17 +1,33 @@
-//
-//  MJU_LifeApp.swift
-//  MJU Life
-//
-//  Created by co on 2026/12/29.
-//
-
 import SwiftUI
 
 @main
 struct MJU_LifeApp: App {
+    @State private var academic: AcademicStore
+    @State private var life: LifeStore
+    @State private var navigation = CampusNavigation()
+
+    init() {
+        let academic = AcademicStore()
+        #if DEBUG
+        let demo = ProcessInfo.processInfo.arguments.contains("--mju-example")
+        let life = LifeStore(ephemeral: demo)
+        if demo {
+            academic.showExample(Examples.schedule())
+            life.start(Examples.run)
+        }
+        #else
+        let life = LifeStore()
+        #endif
+        _academic = State(initialValue: academic)
+        _life = State(initialValue: life)
+    }
+
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .environment(academic)
+                .environment(life)
+                .environment(navigation)
         }
     }
 }
