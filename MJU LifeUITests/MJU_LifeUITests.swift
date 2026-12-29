@@ -55,7 +55,7 @@ final class MJU_LifeUITests: XCTestCase {
         tap("course-2-6")
         XCTAssertTrue(app.navigationBars["课程安排"].waitForExistence(timeout: 4))
         tap("dismissSheet")
-        tap("currentWeek")
+        tap("weekPicker") // The same control returns to this week when away.
         tap("weekPicker")
         tap("week-10")
         tap("showExams")
@@ -75,6 +75,26 @@ final class MJU_LifeUITests: XCTestCase {
         XCTAssertTrue(app.buttons["weekPicker"].waitForExistence(timeout: 5))
         tap("examViewMode")
         XCTAssertTrue(app.buttons["exam-0"].waitForExistence(timeout: 4))
+    }
+
+    func testNewPages() {
+        start(demo: true)
+        tap("openMessages")
+        for category in ["调课", "考试", "学工", "用电", "全部"] {
+            tap("filter-" + category)
+        }
+        capture("消息")
+        app.tabBars.buttons["学习"].tap()
+        tap("成绩")
+        capture("成绩")
+        app.tabBars.buttons["学工"].tap()
+        capture("学工")
+        tap("service-请假")
+        XCTAssertTrue(app.navigationBars["请假"].waitForExistence(timeout: 4))
+        app.tabBars.buttons["生活"].tap()
+        XCTAssertFalse(app.buttons["service-乐爽设备"].exists)
+        tap("service-小依洗衣机")
+        XCTAssertTrue(app.navigationBars["小依洗衣机"].waitForExistence(timeout: 4))
     }
 
     func testGuestLifeAndLogin() {
