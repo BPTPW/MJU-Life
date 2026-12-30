@@ -135,7 +135,7 @@ final class LifeStore {
         do {
             let reading = try await services.power(for: room)
             if !ephemeral && archive.power == nil {
-                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
             }
             archive.power = reading
             inbox?.power(archive.power)
@@ -240,7 +240,7 @@ final class LifeStore {
         guard !ephemeral else { return }
         let center = UNUserNotificationCenter.current()
         do {
-            guard try await center.requestAuthorization(options: [.alert, .sound]) else {
+            guard try await center.requestAuthorization(options: [.alert, .sound, .badge]) else {
                 notice = "计时已开始。请在系统设置中允许通知，以便结束时提醒。"
                 return
             }

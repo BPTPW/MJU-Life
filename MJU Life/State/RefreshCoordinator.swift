@@ -44,10 +44,11 @@ final class RefreshCoordinator {
         if academic.isSignedIn || life.power != nil {
             let center = UNUserNotificationCenter.current()
             if await center.notificationSettings().authorizationStatus == .notDetermined {
-                _ = try? await center.requestAuthorization(options: [.alert, .sound])
+                _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
             }
         }
         guard !Task.isCancelled else { return }
+        academic.inbox.updateBadge()
         if Self.automatic { Self.schedule(academic.inbox, respectLastSuccess: true) }
         let first = !started
         started = true

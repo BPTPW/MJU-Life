@@ -116,10 +116,16 @@ final class Inbox {
         }
     }
 
+    func updateBadge() {
+        guard persistent else { return }
+        UNUserNotificationCenter.current().setBadgeCount(unread) { _ in }
+    }
+
     private func save() {
         guard persistent else { return }
         do {
             try file.write(archive)
+            updateBadge()
             error = nil
         } catch { self.error = "消息未能存入本机。" }
     }
