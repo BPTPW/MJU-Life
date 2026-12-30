@@ -2,6 +2,9 @@ import Foundation
 import UserNotifications
 
 struct MorningGreeting {
+    static let enabledKey = "morningGreetingEnabled"
+    @MainActor private static var revision = 0
+
     private let date: Date
     private let periods: Int
     private let exams: Int
@@ -40,7 +43,8 @@ struct MorningGreeting {
     // Each weekday occurs exactly once in the next seven mornings.
     private static let identifiers = (1...7).map { "morning-greeting-\($0)" }
 
-    static func cancel() {
+    @MainActor static func cancel() {
+        revision += 1
         UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
@@ -52,12 +56,20 @@ struct MorningGreeting {
         UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: delivered)
     }
 
-    static func update(schedule: AcademicSchedule) async {
+    @MainActor static func update(schedule: AcademicSchedule) async {
+        guard UserDefaults.standard.object(forKey: enabledKey) as? Bool ?? true else {
+            cancel()
+            return
+        }
+        revision += 1
+        let currentRevision = revision
         let center = UNUserNotificationCenter.current()
         let now = Date.now
         let today = CampusCalendar.time(8 * 60, on: now)
         let first = today > now ? today : CampusCalendar.adding(days: 1, to: today)
         for offset in 0..<7 {
+            // A settings change, logout or newer sync can supersede us during center.add.
+            guard revision == currentRevision else { return }
             let date = CampusCalendar.adding(days: offset, to: first)
             let id = identifiers[CampusCalendar.weekday(date) - 1]
             let greeting = MorningGreeting(date: date, schedule: schedule)

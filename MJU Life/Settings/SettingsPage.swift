@@ -9,6 +9,7 @@ struct SettingsPage: View {
     @AppStorage("liveEnabled") private var live = true
     @AppStorage("liveSchedule") private var scheduleNext = false
     @AppStorage("haptics") private var haptics = true
+    @AppStorage(MorningGreeting.enabledKey) private var morningGreeting = true
     @AppStorage("appearance") private var appearance = 0
     @State private var confirmLogout = false
     @State private var showLicense = false
@@ -94,6 +95,20 @@ struct SettingsPage: View {
                     }
                 }
             Section("使用偏好") {
+                Toggle(isOn: $morningGreeting) {
+                    Label("每日问候", systemImage: "sunrise")
+                    Text("有课的日子，北京时间早上 8 点提醒当天的课程和考试安排。")
+                }
+                .onChange(of: morningGreeting) { _, enabled in
+                    if !enabled {
+                        MorningGreeting.cancel()
+                    } else {
+                        Task {
+                            guard !academic.isExample, let schedule = academic.schedule else { return }
+                            await MorningGreeting.update(schedule: schedule)
+                        }
+                    }
+                }
                 Picker(selection: $appearance) {
                     Text("跟随系统").tag(0)
                     Text("浅色").tag(1)
