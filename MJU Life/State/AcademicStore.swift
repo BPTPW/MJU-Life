@@ -51,10 +51,13 @@ final class AcademicStore {
     var grades: [Grade]? { archive?.result.grades }
     private(set) var gradeError: String?
 
+    @ObservationIgnored private(set) var lastGradeResult: RefreshOutcome = .skipped
+
     func loadGrades() async {
         while busy {
             do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
         }
+        lastGradeResult = .skipped
         guard !isExample, !Task.isCancelled, archive != nil else { return }
         busy = true
         defer { busy = false }
@@ -65,6 +68,7 @@ final class AcademicStore {
     private func updateGrades() async {
         guard var next = archive, !Task.isCancelled else { return }
         gradeError = nil
+        lastGradeResult = .failed
         do {
             let term = next.result.schedule.term
             let rows = try await client.grades(storage.credentials(), term: term)
@@ -73,6 +77,7 @@ final class AcademicStore {
             next.result.grades = rows
             try await storage.save(next, newLogin: nil)
             archive = next
+            lastGradeResult = .success
             if !messages.isEmpty { inbox.append(messages) }
         } catch { if !Task.isCancelled { gradeError = Self.explain(error) } }
     }
@@ -118,6 +123,7 @@ final class AcademicStore {
     @discardableResult
     func refresh(term: Term? = nil) async -> Bool {
         guard isSignedIn, !busy, !isExample else { return false }
+        lastGradeResult = .skipped
         do {
             busy = true
             let credentials = try await storage.credentials()

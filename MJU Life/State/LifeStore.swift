@@ -82,9 +82,12 @@ final class LifeStore {
         persist()
     }
 
-    func refreshLaundry() async {
-        guard let binding = try? await binding(water: false) else { return }
-        _ = try? await account(binding, water: false)
+    func refreshLaundry() async -> Bool? {
+        do {
+            guard let binding = try await binding(water: false) else { return nil }
+            _ = try await account(binding, water: false)
+            return true
+        } catch { return false }
     }
 
     func account(_ binding: AccountBinding, water: Bool, new: Bool = false) async throws -> AccountSummary {

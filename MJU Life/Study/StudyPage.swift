@@ -148,7 +148,7 @@ struct StudyPage: View {
             .animation(.campus(reduceMotion), value: exams)
             .animation(.campus(reduceMotion), value: weekMode)
         }
-        .refreshable { if !academic.needsLogin { await academic.refresh() } }
+        .refreshable { if !academic.needsLogin { await academic.updates.refreshStudy(academic) } }
         .simultaneousGesture(DragGesture(minimumDistance: 26).onEnded { value in
             guard !exams || weekMode, abs(value.translation.width) > 55,
                   abs(value.translation.width) > 2 * abs(value.translation.height) else { return }

@@ -11,7 +11,6 @@ struct SettingsPage: View {
     @AppStorage("haptics") private var haptics = true
     @AppStorage("appearance") private var appearance = 0
     @State private var confirmLogout = false
-    @State private var failedSync = 0
     @State private var showLicense = false
     @State private var systemLiveEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
 
@@ -38,8 +37,7 @@ struct SettingsPage: View {
                         Toggle("自动同步", isOn: $automatic)
                         Button {
                             Task {
-                                await academic.updates.refresh(academic, life)
-                                if academic.updates.failure != nil { failedSync += 1 }
+                                await academic.updates.refresh(academic, life, source: .settings)
                             }
                         } label: {
                             LabeledContent {
@@ -107,6 +105,10 @@ struct SettingsPage: View {
                         LabeledContent("模拟时间", value: navigation.isSimulatingTime ? "已启用" : "跟随系统")
                     }
                     .accessibilityIdentifier("debugTimeSettings")
+                    NavigationLink("刷新记录") {
+                        RefreshHistoryPage(history: academic.updates.history)
+                    }
+                    .accessibilityIdentifier("refreshHistory")
                 }
             #endif
             Section {
@@ -144,7 +146,6 @@ struct SettingsPage: View {
         .navigationTitle("设置")
         .onAppear { systemLiveEnabled = ActivityAuthorizationInfo().areActivitiesEnabled }
         .campusFeedback(.selection, trigger: appearance)
-        .campusFeedback(.error, trigger: failedSync)
         .confirmationDialog(
             "退出后将清除本机保存的学号、密码、教务数据、学工消息与紧急联系人。独立的生活服务设置会保留。",
             isPresented: $confirmLogout,

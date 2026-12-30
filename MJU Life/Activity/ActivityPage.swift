@@ -98,7 +98,7 @@ struct ActivityPage: View {
         .foregroundStyle(Color.ink)
         .refreshable {
             navigation.refreshTime()
-            await academic.updates.refresh(academic, life)
+            await academic.updates.refresh(academic, life, source: .activity)
         }
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $navigation.messages) { MessageList() }

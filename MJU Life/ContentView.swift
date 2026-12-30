@@ -77,13 +77,12 @@ struct ContentView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: navigation.destination?.id) { _, next in
             haptics && next != nil
         }
-        .sensoryFeedback(trigger: life.runs.count) { old, new in
+        .sensoryFeedback(trigger: life.runs.count(where: { $0.machine?.hasPrefix("xiaoyi:") != true })) { old, new in
             guard haptics else { return nil }
             return new > old ? .success : .impact(weight: .medium)
         }
-        .sensoryFeedback(.success, trigger: academic.schedule?.fetchedAt) { old, next in
-            haptics && old != nil && next != nil
-        }
+        .campusFeedback(.success, trigger: academic.updates.manualSuccess)
+        .campusFeedback(.error, trigger: academic.updates.manualFailure)
         .preferredColorScheme(appearance == 1 ? .light : appearance == 2 ? .dark : nil)
         .environment(\.locale, Locale(identifier: "zh_CN"))
         .environment(\.timeZone, CampusCalendar.calendar.timeZone)

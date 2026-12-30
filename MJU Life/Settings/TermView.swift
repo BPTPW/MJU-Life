@@ -5,7 +5,6 @@ struct TermView: View {
     @Environment(CampusNavigation.self) private var navigation
     @Environment(\.dismiss) private var dismiss
     @State private var term: Term
-    @State private var failures = 0
 
     init(term: Term) { _term = State(initialValue: term) }
 
@@ -49,8 +48,7 @@ struct TermView: View {
                 .message { Notice(text: error, symbol: "exclamationmark.circle") }
             Button {
                 Task {
-                    if await academic.refresh(term: term) { dismiss() }
-                    else { failures += 1 }
+                    if await academic.updates.refreshStudy(academic, term: term) { dismiss() }
                 }
             } label: {
                 HStack {
@@ -67,7 +65,6 @@ struct TermView: View {
         .disabled(academic.busy || academic.isExample)
         .interactiveDismissDisabled(academic.busy)
         .campusFeedback(.selection, trigger: term.id)
-        .campusFeedback(.error, trigger: failures)
     }
 }
 

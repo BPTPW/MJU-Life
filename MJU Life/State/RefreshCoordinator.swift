@@ -7,6 +7,12 @@ final class RefreshCoordinator {
     nonisolated static let identifier = "cn.bptpw.MJU-Life.refresh"
     private(set) var running = false
     private(set) var failure: String?
+    private(set) var manualSuccess = 0
+    private(set) var manualFailure = 0
+    #if DEBUG
+        let history = RefreshHistory()
+    #endif
+
     private var started = false
     private var attempted: Date?
 
@@ -54,21 +60,49 @@ final class RefreshCoordinator {
                 && ((first && entering)
                     || (due && (entering || now.timeIntervalSince(attempted ?? .distantPast) >= 300)))
             {
-                await refresh(academic, life)
+                let source: RefreshSource = entering ? (first ? .launch : .foreground) : .timer
+                await refresh(academic, life, source: source)
             }
             entering = false
             do { try await Task.sleep(for: .seconds(60)) } catch { return }
         }
     }
 
-    func refresh(_ academic: AcademicStore, _ life: LifeStore) async {
+    private func begin(_ source: RefreshSource) -> UUID {
+        let id = UUID()
+        #if DEBUG
+            history.begin(id, source: source)
+        #endif
+        return id
+    }
+
+    private func finish(
+        _ id: UUID, source: RefreshSource, results: [String: RefreshOutcome], cancelled: Bool = false
+    ) {
+        let stopped = cancelled || Task.isCancelled
+        let success = results.values.contains(.success)
+        let failed = results.values.contains(where: \.isFailure)
+        #if DEBUG
+            let status = stopped ? "已取消" : failed ? (success ? "部分失败" : "失败") : success ? "成功" : "已跳过"
+            history.finish(id, status: status, results: results)
+        #endif
+        guard source.manual, !stopped else { return }
+        if failed { manualFailure += 1 } else if success { manualSuccess += 1 }
+    }
+
+    func refresh(_ academic: AcademicStore, _ life: LifeStore, source: RefreshSource) async {
         guard !running, !life.ephemeral, !academic.isExample else { return }
         running = true
+        let id = begin(source)
         defer { running = false }
         await academic.restore()
-        guard !academic.isExample else { return }
+        guard !academic.isExample, !Task.isCancelled else {
+            finish(id, source: source, results: [:], cancelled: true)
+            return
+        }
         guard academic.restored else {
             failure = "无法读取本机账户"
+            finish(id, source: source, results: ["读取本机账户": .failed])
             return
         }
         attempted = .now
@@ -78,22 +112,53 @@ final class RefreshCoordinator {
         async let timetable = refreshSchedule(academic)
         async let student = refreshNotices(academic, client)
         async let electricity = refreshPower(life, room)
-        async let laundry: Void = life.refreshLaundry()
-        let results = await [timetable, student, electricity].compactMap { $0 }
-        guard user == academic.username, client === academic.student, !Task.isCancelled else { return }
+        async let laundry = life.refreshLaundry()
+        let (schedule, notice, power, washer) = await (timetable, student, electricity, laundry)
+        guard user == academic.username, client === academic.student, !Task.isCancelled else {
+            finish(id, source: source, results: [:], cancelled: true)
+            return
+        }
+        var details = schedule
+        details["学工消息"] = user == nil ? .signedOut : notice == nil ? .success : .failed
+        details["宿舍余电"] = room == nil ? .unbound : power == nil ? .success : .failed
+        details["小依洗衣"] = washer.map { $0 ? RefreshOutcome.success : .failed } ?? .unbound
+        let results = details.filter { $0.value.isFailure }.keys.sorted()
         failure = results.isEmpty ? nil : results.joined(separator: "、") + "未更新，已保留本机数据。"
-        if results.isEmpty { academic.inbox.refreshed(at: .now) }
+        if results.isEmpty && !schedule.values.contains(.skipped) { academic.inbox.refreshed(at: .now) }
         Self.schedule(academic.inbox)
-        await laundry
+        finish(id, source: source, results: details)
     }
 
-    private func refreshSchedule(_ academic: AcademicStore) async -> String? {
-        guard academic.isSignedIn else { return nil }
-        if academic.needsLogin { return "教务登录" }
-        let scheduleUpdated = await academic.refresh()
-        if academic.needsLogin { return "教务登录" }
-        if academic.gradeError != nil { return scheduleUpdated ? "成绩" : "课表、考试与成绩" }
-        return scheduleUpdated ? nil : "课表与考试"
+    private func refreshSchedule(_ academic: AcademicStore) async -> [String: RefreshOutcome] {
+        guard academic.isSignedIn else { return ["课表与考试": .signedOut, "成绩": .signedOut] }
+        guard !academic.needsLogin else { return ["教务登录": .loginRequired] }
+        guard !academic.busy else { return ["课表与考试": .skipped, "成绩": .skipped] }
+        let updated = await academic.refresh()
+        return academicResults(academic, updated: updated)
+    }
+
+    private func academicResults(_ academic: AcademicStore, updated: Bool) -> [String: RefreshOutcome] {
+        if academic.needsLogin { return ["教务登录": .loginRequired] }
+        return [
+            "课表与考试": updated ? .success : .failed, "成绩": academic.lastGradeResult,
+        ]
+    }
+
+    @discardableResult
+    func refreshStudy(_ academic: AcademicStore, term: Term? = nil) async -> Bool {
+        guard !academic.busy, !academic.isExample, academic.isSignedIn else { return false }
+        let source: RefreshSource = term == nil ? .study : .term
+        let id = begin(source)
+        let updated = await academic.refresh(term: term)
+        finish(id, source: source, results: academicResults(academic, updated: updated))
+        return updated
+    }
+
+    func refreshGrades(_ academic: AcademicStore, source: RefreshSource) async {
+        guard !academic.isExample, academic.isSignedIn else { return }
+        let id = begin(source)
+        await academic.loadGrades()
+        finish(id, source: source, results: ["成绩": academic.lastGradeResult])
     }
 
     private func refreshNotices(_ academic: AcademicStore, _ client: AcademicClient) async -> String? {

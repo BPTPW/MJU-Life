@@ -46,14 +46,14 @@ struct GradeList: View {
                 }
             }.padding(18)
         }
-        .refreshable { await academic.loadGrades() }
+        .refreshable { await academic.updates.refreshGrades(academic, source: .grades) }
         .sheet(item: $selection) { grade in
             NavigationStack { GradeDetail(grade: grade, term: term) }
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
         }
         .campusFeedback(.selection, trigger: selection)
-        .task(id: term.id) { await academic.loadGrades() }
+        .task(id: term.id) { await academic.updates.refreshGrades(academic, source: .openGrades) }
     }
 }
 

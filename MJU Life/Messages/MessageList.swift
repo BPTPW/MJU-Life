@@ -31,7 +31,7 @@ struct MessageList: View {
                     }
                 }.padding(18).animation(.campus(reduce), value: selected)
             }
-            .refreshable { await academic.updates.refresh(academic, life) }
+            .refreshable { await academic.updates.refresh(academic, life, source: .messages) }
         }
         .background(Color.canvas)
         .navigationTitle("消息")
