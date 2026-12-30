@@ -7,7 +7,7 @@ struct LifePage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                PageTitle(title: "生活", subtitle: "宿舍与校园服务")
+                PageTitle(title: "生活")
                 Button { navigation.destination = .power } label: {
                     PowerSummary(reading: life.power)
                 }
@@ -17,7 +17,7 @@ struct LifePage: View {
                     VStack(spacing: 0) {
                         ServiceRow(
                             title: "洗烘计时",
-                            description: "手动计时，到点提醒",
+                            description: "手动计时",
                             symbol: "timer",
                             color: .mint
                         ) {

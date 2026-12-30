@@ -61,8 +61,8 @@ struct SettingsPage: View {
                         }
                         if automatic {
                             Text((academic.inbox.fastUntil ?? .distantPast) > Date.now
-                                 ? "申请进行中，每 15 分钟尝试同步。后台执行时间由系统决定。"
-                                 : "每小时尝试同步课表、考试、成绩、学工消息和宿舍余电。后台执行时间由系统决定。")
+                                 ? "申请进行中，每 15 分钟尝试同步。实际同步时机由系统调度。"
+                                 : "每小时尝试同步课表、考试、成绩、学工消息和宿舍余电。实际同步时机由系统调度。")
                                 .font(.footnote).foregroundStyle(Color.muted)
                         }
                     }
@@ -97,7 +97,6 @@ struct SettingsPage: View {
             Section("使用偏好") {
                 Toggle(isOn: $morningGreeting) {
                     Label("每日问候", systemImage: "sunrise")
-                    Text("有课的日子，北京时间早上 8 点提醒当天的课程和考试安排。")
                 }
                 .onChange(of: morningGreeting) { _, enabled in
                     if !enabled {
@@ -159,7 +158,7 @@ struct SettingsPage: View {
                     }
                 #endif
             } footer: {
-                Text("独立开发的校园工具。课程与考试安排请以学校教务系统为准。")
+                Text("软件内容仅供参考，课程与考试安排请以学校教务系统为准。")
             }
             if academic.isSignedIn {
                 Section {

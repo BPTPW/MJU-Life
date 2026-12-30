@@ -7,10 +7,10 @@ struct StudentPage: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 22) {
-                PageTitle(title: "学工", subtitle: "申请与办理进度")
+                PageTitle(title: "学工")
                 VStack(spacing: 0) {
                     ServiceRow(
-                        title: "请假", description: "提交请假申请，查看审批结果", symbol: "calendar.badge.clock",
+                        title: "请假", description: "提交与查看请假申请", symbol: "calendar.badge.clock",
                         color: .blue
                     ) {
                         selection = .leave
