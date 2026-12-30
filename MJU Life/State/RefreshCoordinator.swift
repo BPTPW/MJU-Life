@@ -56,10 +56,9 @@ final class RefreshCoordinator {
             let now = Date.now
             let interval = Self.interval(fastUntil: academic.inbox.fastUntil, now: now)
             let due = now.timeIntervalSince(academic.inbox.lastSuccess ?? .distantPast) >= interval
-            if Self.automatic
-                && ((first && entering)
-                    || (due && (entering || now.timeIntervalSince(attempted ?? .distantPast) >= 300)))
-            {
+            // Only throttle retries while the app stays open. Every entry still requires an overdue sync.
+            let retryAllowed = entering || now.timeIntervalSince(attempted ?? .distantPast) >= 300
+            if Self.automatic && due && retryAllowed {
                 let source: RefreshSource = entering ? (first ? .launch : .foreground) : .timer
                 await refresh(academic, life, source: source)
             }
