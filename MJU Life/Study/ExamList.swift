@@ -43,7 +43,7 @@ struct ExamCountdown: View {
         .padding(.horizontal, 18)
         .padding(.vertical, 15)
         .foregroundStyle(.white)
-        .background(Color(red: 0.095, green: 0.15, blue: 0.28), in: .rect(cornerRadius: 19))
+        .background(Color.examCountdownBackground, in: .rect(cornerRadius: 19))
     }
 }
 

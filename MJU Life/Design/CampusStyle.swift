@@ -1,42 +1,17 @@
 import SwiftUI
 
-extension Color {
-    init(day: UInt32, night: UInt32) {
-        self.init(uiColor: UIColor { traits in
-            let value = traits.userInterfaceStyle == .dark ? night : day
-            return UIColor(red: CGFloat((value >> 16) & 255) / 255,
-                           green: CGFloat((value >> 8) & 255) / 255,
-                           blue: CGFloat(value & 255) / 255, alpha: 1)
-        })
-    }
-
-    static let canvas = Color(day: 0xF7F7F2, night: 0x10131D)
-    static let paper = Color(day: 0xFFFFFF, night: 0x1D2230)
-    static let ink = Color(day: 0x182443, night: 0xF2F5FF)
-    static let muted = Color(day: 0x626C82, night: 0xABB6CF)
-    static let hairline = Color(day: 0xE5E8EF, night: 0x303747)
-    static let cobalt = Color(day: 0x2751DB, night: 0x8AACFF)
-    static let brand = Color(red: 0.15, green: 0.31, blue: 0.87)
-    static let sun = Color(red: 1, green: 0.83, blue: 0.34)
-}
-
 struct Swatch {
     let fill: Color
     let ink: Color
 
-    init(_ light: UInt32, _ text: UInt32, _ dark: UInt32, _ bright: UInt32) {
-        fill = Color(day: light, night: dark)
-        ink = Color(day: text, night: bright)
-    }
-
-    static let blue = Swatch(0xE0EBFF, 0x204CB2, 0x26395F, 0xB4CEFF)
-    static let mint = Swatch(0xD7F3E9, 0x10634E, 0x163F37, 0xA2F0D5)
-    static let amber = Swatch(0xFFEACB, 0x904311, 0x513522, 0xFFC798)
-    static let purple = Swatch(0xEAE3FF, 0x5D38A7, 0x3B3059, 0xD8C4FF)
-    static let pink = Swatch(0xFFDFE3, 0x9B324D, 0x522B38, 0xFFBECB)
-    static let sky = Swatch(0xD9F2FC, 0x0D5776, 0x1D3B4C, 0xA8E6FF)
-    static let lemon = Swatch(0xFFF0B5, 0x775309, 0x453C1E, 0xFFF1AB)
-    static let slate = Swatch(0xECEFF5, 0x4D5B74, 0x303747, 0xCBD6EF)
+    static let blue = Swatch(fill: .blueFill, ink: .blueInk)
+    static let mint = Swatch(fill: .mintFill, ink: .mintInk)
+    static let amber = Swatch(fill: .amberFill, ink: .amberInk)
+    static let purple = Swatch(fill: .purpleFill, ink: .purpleInk)
+    static let pink = Swatch(fill: .pinkFill, ink: .pinkInk)
+    static let sky = Swatch(fill: .skyFill, ink: .skyInk)
+    static let lemon = Swatch(fill: .lemonFill, ink: .lemonInk)
+    static let slate = Swatch(fill: .slateFill, ink: .slateInk)
     static let palette: [Self] = [.blue, .mint, .amber, .purple, .pink, .sky, .lemon, .slate]
 }
 

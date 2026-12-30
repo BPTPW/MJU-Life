@@ -81,7 +81,7 @@ struct EventCard: View {
         .foregroundStyle(.white)
         .padding(21)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(LinearGradient(colors: [Color.brand, Color(red: 0.12, green: 0.24, blue: 0.72)],
+        .background(LinearGradient(colors: [Color.brand, Color.brandGradientEnd],
                                    startPoint: .topLeading, endPoint: .bottomTrailing),
                     in: RoundedRectangle(cornerRadius: 25))
     }

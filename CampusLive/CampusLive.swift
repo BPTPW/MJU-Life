@@ -10,7 +10,7 @@ struct CampusLive: Widget {
                 state: context.state,
                 expired: context.isStale && context.state.end <= Date()
             )
-            .activityBackgroundTint(Color(red: 0.07, green: 0.13, blue: 0.29))
+            .activityBackgroundTint(Color.liveActivityBackground)
             .activitySystemActionForegroundColor(.white)
         } dynamicIsland: { context in
             let state = context.state
