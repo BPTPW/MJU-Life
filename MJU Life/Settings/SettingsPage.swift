@@ -105,6 +105,10 @@ struct SettingsPage: View {
                         LabeledContent("模拟时间", value: navigation.isSimulatingTime ? "已启用" : "跟随系统")
                     }
                     .accessibilityIdentifier("debugTimeSettings")
+                    NavigationLink("课程配色预览") {
+                        DebugCourseColors(schedule: academic.schedule)
+                    }
+                    .accessibilityIdentifier("debugCourseColors")
                     NavigationLink("刷新记录") {
                         RefreshHistoryPage(history: academic.updates.history)
                     }

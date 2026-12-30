@@ -74,6 +74,7 @@ nonisolated struct AcademicSchedule: Codable, Hashable {
     var profile = StudentProfile()
     var courses: [Course] = []
     var extras: [Course] = []
+    var courseColors: [String: Int]?
     var exams: [Exam] = []
     var periods: [ClassPeriod] = ClassPeriod.standard
     var usesStandardPeriods = true

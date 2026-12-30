@@ -40,7 +40,11 @@ final class AcademicStore {
         do {
             if let (name, archive) = try await storage.restore() {
                 username = name
-                self.archive = archive
+                var restoredArchive = archive
+                if restoredArchive?.result.schedule.courseColors == nil {
+                    restoredArchive?.result.schedule.assignCourseColors()
+                }
+                self.archive = restoredArchive
             }
             applications.restore(owner: username)
             inbox.restore(owner: username, persistent: true)

@@ -40,14 +40,6 @@ struct Swatch {
     static let palette: [Self] = [.blue, .mint, .amber, .purple, .pink, .sky, .lemon, .slate]
 }
 
-extension AcademicSchedule {
-    func color(for course: Course) -> Swatch {
-        let keys = Set((courses + extras).map(\.colorKey)).sorted()
-        let index = keys.firstIndex(of: course.colorKey) ?? 0
-        return Swatch.palette[index % Swatch.palette.count]
-    }
-}
-
 extension View {
     func campusCard(_ color: Color = .paper, radius: CGFloat = 22) -> some View {
         background(color, in: RoundedRectangle(cornerRadius: radius, style: .continuous))

@@ -7,7 +7,9 @@ nonisolated struct StudentArchive: Codable, Sendable {
     mutating func store(_ value: SyncResult) {
         startDates[result.schedule.term.id] = result.schedule.term.start
         startDates[value.schedule.term.id] = value.schedule.term.start
+        let previousColors = result.schedule.courseColors
         result = value
+        result.schedule.assignCourseColors(previous: previousColors ?? [:])
     }
 }
 
