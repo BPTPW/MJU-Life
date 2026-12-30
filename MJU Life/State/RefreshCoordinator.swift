@@ -1,6 +1,24 @@
 import BackgroundTasks
 import Observation
+import OSLog
 import UserNotifications
+
+nonisolated enum RefreshWork: String, CaseIterable {
+    case academic, student, power, laundry
+
+    func dueDate(lastAttempt: Date?, hasActiveApplications: Bool) -> Date {
+        let interval: TimeInterval = self == .student && hasActiveApplications ? 20 * 60 : 60 * 60
+        return lastAttempt?.addingTimeInterval(interval) ?? .distantPast
+    }
+
+    func runsAutomatically(signedIn: Bool, boundPower: Bool, background: Bool) -> Bool {
+        switch self {
+        case .academic, .student: signedIn
+        case .power: boundPower
+        case .laundry: !background
+        }
+    }
+}
 
 @Observable @MainActor
 final class RefreshCoordinator {
@@ -14,27 +32,54 @@ final class RefreshCoordinator {
     #endif
 
     private var started = false
-    private var attempted: Date?
-
-    nonisolated static func interval(fastUntil: Date?, now: Date) -> TimeInterval {
-        (fastUntil ?? .distantPast) > now ? 900 : 3600
-    }
+    private static let logger = Logger(subsystem: "cn.bptpw.MJU-Life", category: "BackgroundRefresh")
 
     static var automatic: Bool {
         UserDefaults.standard.object(forKey: "automaticRefresh") as? Bool ?? true
     }
 
-    static func schedule(_ inbox: Inbox, respectLastSuccess: Bool = false) {
+    private func nextDate(_ work: RefreshWork, _ academic: AcademicStore) -> Date {
+        work.dueDate(lastAttempt: academic.inbox.lastAttempt(work),
+                     hasActiveApplications: academic.applications.hasActiveApplications)
+    }
+
+    private func availableWork(_ academic: AcademicStore, _ life: LifeStore, background: Bool) -> [RefreshWork] {
+        RefreshWork.allCases.filter {
+            $0.runsAutomatically(signedIn: academic.isSignedIn, boundPower: life.power != nil, background: background)
+        }
+    }
+
+    func schedule(_ academic: AcademicStore, _ life: LifeStore) async {
+        guard !life.ephemeral, !academic.isExample else { return }
         let scheduler = BGTaskScheduler.shared
-        guard automatic else {
-            scheduler.cancel(taskRequestWithIdentifier: identifier)
+        let pending = await scheduler.pendingTaskRequests().first { $0.identifier == Self.identifier }
+        guard !Task.isCancelled else { return }
+        guard Self.automatic else {
+            scheduler.cancel(taskRequestWithIdentifier: Self.identifier)
             return
         }
-        let request = BGAppRefreshTaskRequest(identifier: identifier)
-        let start = respectLastSuccess ? inbox.lastSuccess ?? .now : .now
-        let next = start.addingTimeInterval(interval(fastUntil: inbox.fastUntil, now: .now))
-        request.earliestBeginDate = max(next, Date.now.addingTimeInterval(60))
-        try? scheduler.submit(request)
+        let now = Date.now
+        let next = academic.restored
+            ? availableWork(academic, life, background: true).map { nextDate($0, academic) }.min()
+            : now.addingTimeInterval(5 * 60)
+        guard let next else {
+            scheduler.cancel(taskRequestWithIdentifier: Self.identifier)
+            return
+        }
+        let earliest = max(next, now.addingTimeInterval(60))
+        if let existing = pending?.earliestBeginDate,
+           abs(existing.timeIntervalSince(earliest)) < 2 || (next <= now && existing <= earliest) {
+            return
+        }
+        let request = BGAppRefreshTaskRequest(identifier: Self.identifier)
+        request.earliestBeginDate = earliest
+        do {
+            try scheduler.submit(request)
+            Self.logger.info("Submitted app refresh for \(earliest, privacy: .public)")
+        } catch {
+            let code = (error as NSError).code
+            Self.logger.error("App refresh submission failed with code \(code, privacy: .public)")
+        }
     }
 
     func foreground(_ academic: AcademicStore, _ life: LifeStore) async {
@@ -49,17 +94,12 @@ final class RefreshCoordinator {
         }
         guard !Task.isCancelled else { return }
         academic.inbox.updateBadge()
-        if Self.automatic { Self.schedule(academic.inbox, respectLastSuccess: true) }
+        await schedule(academic, life)
         let first = !started
         started = true
         var entering = true
         while !Task.isCancelled {
-            let now = Date.now
-            let interval = Self.interval(fastUntil: academic.inbox.fastUntil, now: now)
-            let due = now.timeIntervalSince(academic.inbox.lastSuccess ?? .distantPast) >= interval
-            // Only throttle retries while the app stays open. Every entry still requires an overdue sync.
-            let retryAllowed = entering || now.timeIntervalSince(attempted ?? .distantPast) >= 300
-            if Self.automatic && due && retryAllowed {
+            if Self.automatic {
                 let source: RefreshSource = entering ? (first ? .launch : .foreground) : .timer
                 await refresh(academic, life, source: source)
             }
@@ -91,42 +131,67 @@ final class RefreshCoordinator {
     }
 
     func refresh(_ academic: AcademicStore, _ life: LifeStore, source: RefreshSource) async {
-        guard !running, !life.ephemeral, !academic.isExample else { return }
+        guard !life.ephemeral, !academic.isExample, !Task.isCancelled,
+              source.manual || Self.automatic else { return }
+        guard !running else {
+            if source == .background { await schedule(academic, life) }
+            return
+        }
         running = true
-        let id = begin(source)
         defer { running = false }
         await academic.restore()
-        guard !academic.isExample, !Task.isCancelled else {
-            finish(id, source: source, results: [:], cancelled: true)
-            return
-        }
+        guard !academic.isExample, !Task.isCancelled, source.manual || Self.automatic else { return }
         guard academic.restored else {
             failure = "无法读取本机账户"
+            let id = begin(source)
             finish(id, source: source, results: ["读取本机账户": .failed])
+            await schedule(academic, life)
             return
         }
-        attempted = .now
+        let now = Date.now
+        let work = Set(source.manual ? RefreshWork.allCases :
+            availableWork(academic, life, background: source == .background).filter {
+                ($0 != .academic || !academic.busy) && nextDate($0, academic) <= now
+            })
+        guard !work.isEmpty else {
+            if source == .background { await schedule(academic, life) }
+            return
+        }
+
+        let id = begin(source)
+        if !source.manual { academic.inbox.recordAttempt(work, at: now) }
+        if source == .background {
+            // Keep a request pending if iOS expires this execution before it reaches the network results.
+            await schedule(academic, life)
+        }
         let user = academic.username
         let client = academic.student
         let room = life.power?.room
-        async let timetable = refreshSchedule(academic)
-        async let student = refreshNotices(academic, client)
-        async let electricity = refreshPower(life, room)
-        async let laundry = life.refreshLaundry()
-        let (schedule, notice, power, washer) = await (timetable, student, electricity, laundry)
+        async let timetable = work.contains(.academic) ? refreshSchedule(academic) : [:]
+        async let student = work.contains(.student) ? refreshStudent(academic, client) : [:]
+        async let electricity = work.contains(.power) ? refreshPower(life, room) : [:]
+        async let laundry = work.contains(.laundry) ? refreshLaundry(life) : [:]
+        let outcomes = await [
+            RefreshWork.academic: timetable, .student: student, .power: electricity, .laundry: laundry,
+        ]
         guard user == academic.username, client === academic.student, !Task.isCancelled else {
             finish(id, source: source, results: [:], cancelled: true)
             return
         }
-        var details = schedule
-        details["学工消息"] = user == nil ? .signedOut : notice == nil ? .success : .failed
-        details["宿舍余电"] = room == nil ? .unbound : power == nil ? .success : .failed
-        details["小依洗衣"] = washer.map { $0 ? RefreshOutcome.success : .failed } ?? .unbound
-        let results = details.filter { $0.value.isFailure }.keys.sorted()
-        failure = results.isEmpty ? nil : results.joined(separator: "、") + "未更新，已保留本机数据。"
-        if results.isEmpty && !schedule.values.contains(.skipped) { academic.inbox.refreshed(at: .now) }
-        Self.schedule(academic.inbox)
+        var details: [String: RefreshOutcome] = [:]
+        var completed: Set<RefreshWork> = []
+        for item in work {
+            let results = outcomes[item, default: [:]]
+            details.merge(results) { _, latest in latest }
+            if results.values.allSatisfy({ $0 == .success }) && !results.isEmpty {
+                completed.insert(item)
+            }
+        }
+        if source.manual { academic.inbox.recordAttempt(completed, at: .now) }
+        let failed = details.filter { $0.value.isFailure }.keys.sorted()
+        failure = failed.isEmpty ? nil : failed.joined(separator: "、") + "未更新，已保留本机数据。"
         finish(id, source: source, results: details)
+        await schedule(academic, life)
     }
 
     private func refreshSchedule(_ academic: AcademicStore) async -> [String: RefreshOutcome] {
@@ -167,18 +232,41 @@ final class RefreshCoordinator {
         finish(id, source: source, results: ["成绩": academic.lastGradeResult])
     }
 
-    private func refreshNotices(_ academic: AcademicStore, _ client: AcademicClient) async -> String? {
-        guard academic.isSignedIn else { return nil }
+    private func refreshStudent(_ academic: AcademicStore, _ client: AcademicClient) async -> [String: RefreshOutcome] {
+        guard let owner = academic.username else { return ["学工消息": .signedOut, "申请状态": .signedOut] }
+        let credentials: Credentials
+        do { credentials = try await academic.studentCredentials() }
+        catch { return ["学工消息": .failed, "申请状态": .failed] }
+        var results: [String: RefreshOutcome] = [:]
         do {
-            let values = try await client.studentNotices(academic.studentCredentials())
-            guard client === academic.student, !Task.isCancelled else { return "学工消息" }
-            academic.inbox.receive(values)
-            return nil
-        } catch { return "学工消息" }
+            let notices = try await client.studentNotices(credentials)
+            guard client === academic.student, !Task.isCancelled else { return [:] }
+            academic.inbox.receive(notices)
+            results["学工消息"] = .success
+        } catch { results["学工消息"] = .failed }
+
+        results["申请状态"] = .success
+        for service in [StudentService.leave, .vacation] {
+            guard client === academic.student, !Task.isCancelled else { return [:] }
+            let previous = academic.applications.list(service, owner: owner)
+            do {
+                let rows = try await client.applicationUpdates(credentials, service: service, previous: previous)
+                guard client === academic.student, !Task.isCancelled else { return [:] }
+                if academic.applications.list(service, owner: owner) == previous {
+                    academic.applications.replace(rows, for: service, owner: owner)
+                }
+            } catch { results["申请状态"] = .failed }
+        }
+        return results
     }
 
-    private func refreshPower(_ life: LifeStore, _ room: DormRoom?) async -> String? {
-        guard let room else { return nil }
-        return await life.loadPower(room) ? nil : "宿舍余电"
+    private func refreshPower(_ life: LifeStore, _ room: DormRoom?) async -> [String: RefreshOutcome] {
+        guard let room else { return ["宿舍余电": .unbound] }
+        return ["宿舍余电": await life.loadPower(room) ? .success : .failed]
+    }
+
+    private func refreshLaundry(_ life: LifeStore) async -> [String: RefreshOutcome] {
+        let result = await life.refreshLaundry()
+        return ["小依洗衣": result.map { $0 ? .success : .failed } ?? .unbound]
     }
 }

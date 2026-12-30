@@ -60,9 +60,9 @@ struct SettingsPage: View {
                             Notice(text: error, symbol: "exclamationmark.triangle")
                         }
                         if automatic {
-                            Text((academic.inbox.fastUntil ?? .distantPast) > Date.now
-                                 ? "申请进行中，每 15 分钟尝试同步。实际同步时机由系统调度。"
-                                 : "每小时尝试同步课表、考试、成绩、学工消息和宿舍余电。实际同步时机由系统调度。")
+                            Text(academic.applications.hasActiveApplications
+                                 ? "申请进行中，每 20 分钟尝试更新学工消息和申请状态。教务和宿舍余电每小时尝试更新，后台执行时机由系统决定。"
+                                 : "每小时尝试更新教务、学工和宿舍余电。后台执行时机由系统决定。")
                                 .font(.footnote).foregroundStyle(Color.muted)
                         }
                     }

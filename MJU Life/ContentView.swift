@@ -94,13 +94,18 @@ struct ContentView: View {
         .onChange(of: phase, initial: true) { _, phase in
             if phase == .active { MorningGreeting.clearDelivered() }
         }
-        .onChange(of: automatic) { RefreshCoordinator.schedule(academic.inbox) }
+        .onChange(of: automatic) { rescheduleRefresh() }
+        .onChange(of: academic.applications.hasActiveApplications) { rescheduleRefresh() }
         .task(id: deadline) {
             do { try await Task.sleep(for: .seconds(max(0.1, deadline.timeIntervalSinceNow))) }
             catch { return }
             guard !Task.isCancelled else { return }
             life.removeExpired(now: navigation.refreshTime())
         }
+    }
+
+    private func rescheduleRefresh() {
+        Task { await academic.updates.schedule(academic, life) }
     }
 
     @ViewBuilder

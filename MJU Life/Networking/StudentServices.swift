@@ -22,6 +22,7 @@ nonisolated enum StudentService: String, Identifiable, Sendable {
 nonisolated struct StudentApplication: Identifiable, Hashable, Codable {
     let id, instance, form, status, created, ended, stage: String
     var active: Bool { status == "underway" || status == "进行中" }
+    var open: Bool { active || ["back", "wait", "cg"].contains(status) }
     var statusTitle: String {
         [
             "underway": "进行中", "back": "退回", "wait": "待激活", "cg": "草稿",
@@ -110,16 +111,30 @@ extension AcademicClient {
     func applications(_ credentials: Credentials, service: StudentService) async throws
         -> [StudentApplication]
     {
+        try await applicationUpdates(credentials, service: service, previous: nil)
+    }
+
+    func applicationUpdates(
+        _ credentials: Credentials, service: StudentService, previous: [StudentApplication]?
+    ) async throws -> [StudentApplication] {
         try await withSession(credentials) { client in
             let active = try await client.studentPages(
                 "bizFlow/applylist.zf",
-                fields: [("bizCodes", service.rawValue), ("flowStatus", "underway,back,wait,cg")], post: true)
-            let finished = try await client.studentPages(
-                "bizFlow/applylist.zf",
-                fields: [("bizCodes", service.rawValue), ("flowStatus", "finish,end,partFinish")], post: true)
+                fields: [("bizCodes", service.rawValue), ("flowStatus", "underway,back,wait,cg")], post: true
+            ).map(StudentApplication.init)
+            let openIDs = Set(active.map(\.id))
+            let finished: [StudentApplication]
+            if let previous, !previous.contains(where: { $0.open && !openIDs.contains($0.id) }) {
+                finished = previous.filter { !$0.open }
+            } else {
+                finished = try await client.studentPages(
+                    "bizFlow/applylist.zf",
+                    fields: [("bizCodes", service.rawValue), ("flowStatus", "finish,end,partFinish")], post: true
+                ).map(StudentApplication.init)
+            }
             var seen = Set<String>()
-            return try (active + finished).map(StudentApplication.init)
-                .filter { seen.insert($0.id).inserted }.sorted { ($0.created, $0.id) > ($1.created, $1.id) }
+            return (active + finished).filter { seen.insert($0.id).inserted }
+                .sorted { ($0.created, $0.id) > ($1.created, $1.id) }
         }
     }
 

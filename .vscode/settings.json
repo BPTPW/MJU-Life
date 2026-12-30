@@ -1,3 +1,11 @@
 {
-    "conventionalCommits.scopes": ["学习"]
+    "conventionalCommits.scopes": [
+        "活动",
+        "学习",
+        "学工",
+        "生活",
+        "通知",
+        "消息",
+        "同步"
+    ]
 }

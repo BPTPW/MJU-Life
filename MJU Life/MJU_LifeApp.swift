@@ -40,8 +40,6 @@ struct MJU_LifeApp: App {
                 .environment(navigation)
         }
         .backgroundTask(.appRefresh(RefreshCoordinator.identifier)) { [academic, life] in
-            guard await RefreshCoordinator.automatic else { return }
-            await RefreshCoordinator.schedule(academic.inbox)
             await academic.updates.refresh(academic, life, source: .background)
         }
     }

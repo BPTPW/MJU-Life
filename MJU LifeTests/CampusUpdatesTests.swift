@@ -71,7 +71,7 @@ struct CampusUpdatesTests {
         #expect(state.check(reading(29)) != nil)
     }
 
-    @Test @MainActor func inboxAndWindow() throws {
+    @Test @MainActor func inboxDeduplicatesNotices() throws {
         let box = Inbox()
         let row = try StudentNotice([
             "id": 1, "status": 0, "content": "请假结果", "relationData": ["FBNR": "<p>已通过</p>"],
@@ -83,13 +83,43 @@ struct CampusUpdatesTests {
         #expect(box.markAllRead().isEmpty)
         box.receive([row])
         #expect(box.unread == 0)
-        let now = Date.now
-        box.watchApplications(true, now: now)
-        #expect(RefreshCoordinator.interval(fastUntil: box.fastUntil, now: now) == 900)
-        #expect(
-            RefreshCoordinator.interval(fastUntil: box.fastUntil, now: now.addingTimeInterval(43200)) == 3600)
-        box.watchApplications(false)
-        #expect(box.fastUntil == nil)
+    }
+
+    @MainActor @Test func refreshIntervalsMigrateAndStayIndependent() throws {
+        let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let now = Date(timeIntervalSinceReferenceDate: 1_000)
+        struct LegacyInbox: Codable, Sendable {
+            var owner = "sample"
+            var messages: [CampusMessage] = []
+            var imported = false
+            var threshold = PowerThreshold()
+            let lastSuccess: Date
+            let fastUntil: Date
+        }
+        try ProtectedFile<LegacyInbox>(name: "messages.json", directory: directory)
+            .write(LegacyInbox(lastSuccess: now, fastUntil: now))
+        let inbox = Inbox(directory: directory)
+        inbox.restore(owner: "sample", persistent: true)
+        #expect(inbox.lastAttempt(.student) == now)
+        #expect(inbox.lastAttempt(.academic) == now)
+
+        let studentCheck = now.addingTimeInterval(20 * 60)
+        #expect(RefreshWork.student.dueDate(lastAttempt: inbox.lastAttempt(.student),
+                                            hasActiveApplications: true) == studentCheck)
+        inbox.recordAttempt([.student], at: studentCheck)
+
+        let reopened = Inbox(directory: directory)
+        reopened.restore(owner: "sample", persistent: true)
+        #expect(RefreshWork.academic.dueDate(lastAttempt: reopened.lastAttempt(.academic),
+                                             hasActiveApplications: true) == now.addingTimeInterval(60 * 60))
+        #expect(RefreshWork.student.dueDate(lastAttempt: reopened.lastAttempt(.student),
+                                            hasActiveApplications: true) == now.addingTimeInterval(40 * 60))
+        #expect(RefreshWork.student.dueDate(lastAttempt: reopened.lastAttempt(.student),
+                                            hasActiveApplications: false) == now.addingTimeInterval(80 * 60))
+        #expect(!RefreshWork.laundry.runsAutomatically(signedIn: true, boundPower: true, background: true))
+        reopened.restore(owner: "other", persistent: true)
+        #expect(reopened.lastAttempt(.student) == nil)
     }
 
     @Test func submissionUsesEditableFields() throws {
@@ -184,6 +214,10 @@ extension CampusUpdatesTests {
         #expect(notices.first?.unread == true)
         let rows = try await client.applications(credentials, service: .leave)
         #expect(rows.map(\.active) == [true, false])
+        let before = await service.calls.count
+        let updated = try await client.applicationUpdates(credentials, service: .leave, previous: rows)
+        #expect(updated == rows)
+        #expect(await service.calls.count == before + 1)
         let form = try await client.applicationForm(credentials, service: .leave)
         await #expect(throws: CampusError.expired) {
             try await client.submitApplication(credentials, form: form, values: ["sy": "test"])
@@ -244,9 +278,11 @@ extension CampusUpdatesTests {
         reopened.restore(owner: "a")
         #expect(reopened.list(.leave, owner: "a") == [row])
         #expect(reopened.list(.vacation, owner: "a") == [])
+        #expect(reopened.hasActiveApplications)
         reopened.replace([], for: .leave, owner: "a")
         reopened.restore(owner: "a")
         #expect(reopened.list(.leave, owner: "a") == [])
+        #expect(!reopened.hasActiveApplications)
         reopened.restore(owner: "b")
         reopened.replace([row], for: .leave, owner: "a")
         #expect(reopened.list(.leave, owner: "b") == nil)

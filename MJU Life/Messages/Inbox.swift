@@ -24,18 +24,21 @@ final class Inbox {
         var messages: [CampusMessage] = []
         var imported = false
         var threshold = PowerThreshold()
-        var fastUntil: Date?
+        var lastAttempt: [String: Date]?
         var lastSuccess: Date?
     }
 
     private var archive = Archive()
-    private let file = ProtectedFile<Archive>(name: "messages.json")
+    private let file: ProtectedFile<Archive>
     private var persistent = false
     private(set) var error: String?
     var messages: [CampusMessage] { archive.messages }
     var unread: Int { messages.count(where: \.unread) }
-    var lastSuccess: Date? { archive.lastSuccess }
-    var fastUntil: Date? { archive.fastUntil }
+
+    init(directory: URL? = nil) {
+        file = directory.map { ProtectedFile(name: "messages.json", directory: $0) }
+            ?? ProtectedFile(name: "messages.json")
+    }
 
     func restore(owner: String?, persistent: Bool) {
         self.persistent = persistent
@@ -44,19 +47,21 @@ final class Inbox {
             archive.messages.removeAll { $0.category != .power }
             archive.owner = owner
             archive.imported = false
-            archive.fastUntil = nil
+            archive.lastAttempt = nil
             archive.lastSuccess = nil
             save()
         }
     }
 
-    func refreshed(at date: Date) {
-        archive.lastSuccess = date
-        save()
+    func lastAttempt(_ work: RefreshWork) -> Date? {
+        archive.lastAttempt?[work.rawValue] ?? archive.lastSuccess
     }
 
-    func watchApplications(_ active: Bool, now: Date = .now) {
-        archive.fastUntil = active ? now.addingTimeInterval(12 * 3600) : nil
+    func recordAttempt(_ work: Set<RefreshWork>, at date: Date) {
+        guard !work.isEmpty else { return }
+        var dates = archive.lastAttempt ?? [:]
+        for item in work { dates[item.rawValue] = date }
+        archive.lastAttempt = dates
         save()
     }
 

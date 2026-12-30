@@ -33,6 +33,10 @@ final class ApplicationCache {
         }
     }
 
+    var hasActiveApplications: Bool {
+        snapshot?.lists.values.contains { $0.contains(where: \.active) } ?? false
+    }
+
     func list(_ service: StudentService, owner: String?) -> [StudentApplication]? {
         guard let owner, snapshot?.owner == owner else { return nil }
         return snapshot?.lists[service.rawValue]
