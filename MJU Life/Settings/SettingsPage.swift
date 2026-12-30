@@ -14,6 +14,10 @@ struct SettingsPage: View {
     @State private var showLicense = false
     @State private var systemLiveEnabled = ActivityAuthorizationInfo().areActivitiesEnabled
 
+    #if DEBUG
+        @State private var greetingError: String?
+    #endif
+
     var body: some View {
         List {
             Section {
@@ -105,6 +109,14 @@ struct SettingsPage: View {
                         LabeledContent("模拟时间", value: navigation.isSimulatingTime ? "已启用" : "跟随系统")
                     }
                     .accessibilityIdentifier("debugTimeSettings")
+                    Button("立即发送问候通知") {
+                        let greeting = MorningGreeting(date: navigation.appTime(), schedule: academic.schedule)
+                        Task { greetingError = await greeting.sendImmediately() }
+                    }
+                    .accessibilityIdentifier("debugMorningGreeting")
+                    if let greetingError {
+                        Notice(text: greetingError, symbol: "exclamationmark.triangle")
+                    }
                     NavigationLink("课程配色预览") {
                         DebugCourseColors(schedule: academic.schedule)
                     }

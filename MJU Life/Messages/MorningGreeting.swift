@@ -45,7 +45,11 @@ struct MorningGreeting {
     }
 
     static func clearDelivered() {
-        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: identifiers)
+        var delivered = identifiers
+        #if DEBUG
+            delivered.append(debugID)
+        #endif
+        UNUserNotificationCenter.current().removeDeliveredNotifications(withIdentifiers: delivered)
     }
 
     static func update(schedule: AcademicSchedule) async {
@@ -67,4 +71,21 @@ struct MorningGreeting {
             try? await center.add(.init(identifier: id, content: greeting.content, trigger: trigger))
         }
     }
+
+    #if DEBUG
+        private static let debugID = "morning-greeting-debug"
+
+        func sendImmediately() async -> String? {
+            let center = UNUserNotificationCenter.current()
+            do {
+                guard try await center.requestAuthorization(options: [.alert, .sound, .badge]) else {
+                    return "请在系统设置中允许闽江生活发送通知。"
+                }
+                try await center.add(.init(identifier: Self.debugID, content: content, trigger: nil))
+                return nil
+            } catch {
+                return "未能发送问候通知，\(error.localizedDescription)"
+            }
+        }
+    #endif
 }
