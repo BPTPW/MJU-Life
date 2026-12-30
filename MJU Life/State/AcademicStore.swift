@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import UserNotifications
 
 @MainActor @Observable
 final class AcademicStore {
@@ -155,6 +156,10 @@ final class AcademicStore {
             try await storage.save(next, newLogin: isLogin ? credentials : nil)
             let previous = username == credentials.username && !isExample ? schedule : nil
             if isLogin {
+                let center = UNUserNotificationCenter.current()
+                if await center.notificationSettings().authorizationStatus == .notDetermined {
+                    _ = try? await center.requestAuthorization(options: [.alert, .sound, .badge])
+                }
                 applications.restore(owner: credentials.username)
                 inbox.restore(owner: credentials.username, persistent: true)
             }
@@ -168,6 +173,7 @@ final class AcademicStore {
             isExample = false
             loginClient = nil
             captcha = nil
+            await MorningGreeting.update(schedule: result.schedule)
             await updateGrades()
             return true
         } catch let challenge as CaptchaRequired {
@@ -196,6 +202,7 @@ final class AcademicStore {
         do {
             if !isExample {
                 try await storage.clear()
+                MorningGreeting.cancel()
                 applications.restore(owner: nil)
             }
             client = AcademicClient()

@@ -91,6 +91,9 @@ struct ContentView: View {
             life.removeExpired(now: navigation.refreshTime())
             await academic.updates.foreground(academic, life)
         }
+        .onChange(of: phase, initial: true) { _, phase in
+            if phase == .active { MorningGreeting.clearDelivered() }
+        }
         .onChange(of: automatic) { RefreshCoordinator.schedule(academic.inbox) }
         .task(id: deadline) {
             do { try await Task.sleep(for: .seconds(max(0.1, deadline.timeIntervalSinceNow))) }
