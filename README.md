@@ -1,18 +1,19 @@
 <p align="center">
-  <img src="Docs/AppIcon.png" alt="MJU Life" width="160" height="160" />
+    <img src="Docs/AppIcon.png" alt="MJU Life" width="160" height="160" />
 </p>
 
-<h1 align="center">闽江生活</h1>
+<h1 align="center">MJU Life</h1>
 
-闽江生活是一款面向闽江学院学生的 iOS 校园工具。你可以在同一个 App 里查课表、考试和成绩，提交请假申请，也能查看宿舍余电和洗衣进度。支持 iOS 26 及以上版本。
+MJU Life是一款面向闽江大学学生的 iOS 校园工具。你可以在同一个 App 里查课表、考试和成绩，提交请假申请，也能查看宿舍余电和洗衣进度，省去在不同平台与公众号之间跳转的麻烦。支持 iOS 26 及以上版本。
 
 ## 实机截图
 
 <p align="center">
-  <img src="Docs/Screenshots/schedule.png" alt="课程表" width="23%" />
-  <img src="Docs/Screenshots/exams.png" alt="考试周视图与倒计时" width="23%" />
-  <img src="Docs/Screenshots/student-services.png" alt="学工服务" width="23%" />
-  <img src="Docs/Screenshots/campus-life.png" alt="宿舍电量、洗衣和直饮水" width="23%" />
+    <img src="Docs/Screenshots/activity.PNG" alt="实时活动" width="19%" />
+    <img src="Docs/Screenshots/schedule.png" alt="课程表" width="19%" />
+    <img src="Docs/Screenshots/exams.png" alt="考试周视图与倒计时" width="19%" />
+    <img src="Docs/Screenshots/student-services.png" alt="学工服务" width="19%" />
+    <img src="Docs/Screenshots/campus-life.png" alt="宿舍电量、洗衣和直饮水" width="19%" />
 </p>
 
 ## 功能介绍
@@ -25,9 +26,9 @@
 ## Star History
 
 <a href="https://www.star-history.com/?repos=bptpw%2Fmju-life&type=date&legend=bottom-right">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=bptpw/mju-life&type=date&theme=dark&legend=bottom-right" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=bptpw/mju-life&type=date&legend=bottom-right" />
-   <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=bptpw/mju-life&type=date&legend=bottom-right" />
- </picture>
+   <picture>
+        <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/chart?repos=bptpw/mju-life&type=date&theme=dark&legend=bottom-right" />
+        <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/chart?repos=bptpw/mju-life&type=date&legend=bottom-right" />
+        <img alt="Star History Chart" src="https://api.star-history.com/chart?repos=bptpw/mju-life&type=date&legend=bottom-right" />
+   </picture>
 </a>
