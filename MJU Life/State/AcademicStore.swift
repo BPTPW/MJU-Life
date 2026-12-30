@@ -54,9 +54,7 @@ final class AcademicStore {
     @ObservationIgnored private(set) var lastGradeResult: RefreshOutcome = .skipped
 
     func loadGrades() async {
-        while busy {
-            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
-        }
+        guard !busy else { return }
         lastGradeResult = .skipped
         guard !isExample, !Task.isCancelled, archive != nil else { return }
         busy = true

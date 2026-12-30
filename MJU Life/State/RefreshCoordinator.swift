@@ -154,7 +154,13 @@ final class RefreshCoordinator {
     }
 
     func refreshGrades(_ academic: AcademicStore, source: RefreshSource) async {
-        guard !academic.isExample, academic.isSignedIn else { return }
+        if source == .openGrades, academic.grades != nil { return }
+        while academic.busy {
+            do { try await Task.sleep(for: .milliseconds(150)) } catch { return }
+        }
+        guard !Task.isCancelled, !academic.isExample, academic.isSignedIn else { return }
+        // A concurrent campus sync may have populated the cache while we waited.
+        if source == .openGrades, academic.grades != nil { return }
         let id = begin(source)
         await academic.loadGrades()
         finish(id, source: source, results: ["成绩": academic.lastGradeResult])
