@@ -94,6 +94,7 @@ extension ParcelTests {
         #expect(throws: ParcelFailure.self) { try ParcelIdentity(.qr, "") }
     }
 
+    #if DEBUG
     @Test @MainActor func exampleUnbindOnlyAffectsExample() async throws {
         let store = ParcelStore.example()
         try await store.update(.ruyi, account: nil)
@@ -101,4 +102,5 @@ extension ParcelTests {
         #expect(store.parcels.map(\.platform) == [.cainiao, .duoduo, .sf])
         #expect(ParcelStore.example().parcels.count == 4)
     }
+    #endif
 }
