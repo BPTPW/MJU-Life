@@ -102,6 +102,7 @@ nonisolated struct HTTPReply: Sendable {
     let status: Int
     let body: Data
     let location: String?
+    var jwt: String? = nil
     var html: String { String(decoding: body, as: UTF8.self) }
 }
 
@@ -135,7 +136,8 @@ final nonisolated class PrivateSession: NSObject, HTTPTransport, URLSessionTaskD
             throw URLError(.badServerResponse)
         }
         return HTTPReply(url: url, status: response.statusCode, body: data,
-                         location: response.value(forHTTPHeaderField: "Location"))
+                         location: response.value(forHTTPHeaderField: "Location"),
+                         jwt: response.value(forHTTPHeaderField: "jwt-token"))
     }
 
     func urlSession(_: URLSession, task _: URLSessionTask,
