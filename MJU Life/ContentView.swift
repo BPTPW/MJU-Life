@@ -118,12 +118,6 @@ struct ContentView: View {
         case .washer: WasherView()
         case .xiaoyi: AccountPage(water: false)
         case .water: AccountPage(water: true)
-        case .parcel:
-            #if DEBUG
-            ParcelPage(store: academic.isExample ? .example() : ParcelStore(ephemeral: life.ephemeral))
-            #else
-            ParcelPage(store: ParcelStore())
-            #endif
         case let .courses(courses): AcademicDetail(courses: courses)
         case let .exam(exam): AcademicDetail(exam: exam)
         case let .run(run): RunDetail(run: run)
