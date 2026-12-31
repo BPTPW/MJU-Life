@@ -57,3 +57,10 @@ extension ParcelTests {
         #expect(Parcel.merged(sf).count == 2)
     }
 }
+
+extension ParcelTests {
+    @Test @MainActor func duoduoOfflineWebModule() async throws {
+        let header = try await DuoduoClient().requestHeader(time: "1800000000000")
+        #expect(header.count > 50)
+    }
+}

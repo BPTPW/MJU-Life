@@ -1,4 +1,5 @@
 快递协议参考自同一仓库 app/src/main/java/com/mju/campus/data/pickup (e0a7e68)。
+PDD_8oxB.txt、PDD_fbeZ.txt 来自 app/src/main/assets/pdd/module_*.js，原样收录。
 校园目录取自 Yun1uo-07/Mju-tool，按 MIT 许可使用
 https://github.com/Yun1uo-07/Mju-tool
 
