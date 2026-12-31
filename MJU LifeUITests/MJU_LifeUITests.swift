@@ -43,6 +43,59 @@ final class MJU_LifeUITests: XCTestCase {
     }
     #endif
 
+    func testParcelPickup() {
+        start(demo: true)
+        app.tabBars.buttons["生活"].tap()
+        capture("生活入口")
+        tap("service-快递取件")
+        XCTAssertTrue(app.buttons["parcel-菜鸟驿站"].waitForExistence(timeout: 5))
+        capture("取件码")
+        tap("parcel-菜鸟驿站")
+        XCTAssertTrue(app.staticTexts["DEMO0013806"].waitForExistence(timeout: 4))
+        capture("取件详情")
+        tap("closeParcelDetail")
+        tap("身份码")
+        XCTAssertTrue(app.images["identityImage"].waitForExistence(timeout: 5))
+        capture("菜鸟身份码")
+        tap("identity-多多驿站")
+        tap("refreshIdentity")
+        XCTAssertTrue(app.images["identityImage"].waitForExistence(timeout: 4))
+        capture("多多身份码")
+        tap("expandIdentity")
+        XCTAssertTrue(app.buttons["closeIdentity"].waitForExistence(timeout: 4))
+        capture("全屏条码")
+        tap("closeIdentity")
+        tap("账号绑定")
+        capture("已绑定")
+        tap("bind-如意邻里")
+        tap("解除绑定")
+        tap("bind-如意邻里")
+        XCTAssertTrue(app.textFields["parcelPhone"].waitForExistence(timeout: 5))
+        capture("短信登录")
+        app.textFields["parcelPhone"].tap()
+        app.textFields["parcelPhone"].typeText("1234")
+        capture("登录键盘")
+        app.swipeUp()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForNonExistence(timeout: 3))
+        tap("closeParcelLogin")
+        tap("身份码")
+        let last = app.buttons["identity-如意邻里"]
+        if !last.isHittable { app.buttons["identity-多多驿站"].swipeLeft() }
+        tap("identity-如意邻里")
+        tap("去绑定")
+        XCTAssertTrue(app.buttons["bind-如意邻里"].exists)
+    }
+
+    func testEmptyParcelAccounts() {
+        start(demo: false)
+        app.tabBars.buttons["生活"].tap()
+        tap("service-快递取件")
+        tap("去绑定")
+        tap("bind-多多驿站")
+        XCTAssertTrue(app.textFields["parcelPhone"].waitForExistence(timeout: 4))
+        capture("未绑定登录")
+    }
+
     func testStudyAndViewPersistence() {
         start(demo: true)
         app.tabBars.buttons["学习"].tap()
