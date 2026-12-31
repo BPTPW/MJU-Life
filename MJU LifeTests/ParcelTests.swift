@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Testing
 @testable import MJU_Life
 
@@ -77,5 +78,27 @@ extension ParcelTests {
         try await reopened.update(.sf, account: nil)
         let data = try await vault.data(for: .parcels)
         #expect(data == nil)
+    }
+}
+
+extension ParcelTests {
+    @Test @MainActor func identityPayloadFormats() throws {
+        let qr = try ParcelIdentity(.qr, "DEMO1234").render()
+        let bars = try ParcelIdentity(.barcode, "DEMO-1234-1234-5678").render()
+        #expect(qr.size.width == qr.size.height)
+        #expect(bars.size.width > bars.size.height)
+        let png = try #require(bars.pngData())
+        let original = try ParcelIdentity(.image, "data:image/png;base64," + png.base64EncodedString(),
+                                          expires: nil)
+        #expect(try original.render().size == bars.size)
+        #expect(throws: ParcelFailure.self) { try ParcelIdentity(.qr, "") }
+    }
+
+    @Test @MainActor func exampleUnbindOnlyAffectsExample() async throws {
+        let store = ParcelStore.example()
+        try await store.update(.ruyi, account: nil)
+        #expect(store.accounts.count == 3)
+        #expect(store.parcels.map(\.platform) == [.cainiao, .duoduo, .sf])
+        #expect(ParcelStore.example().parcels.count == 4)
     }
 }

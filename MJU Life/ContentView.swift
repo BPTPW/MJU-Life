@@ -120,7 +120,7 @@ struct ContentView: View {
         case .water: AccountPage(water: true)
         case .parcel:
             #if DEBUG
-            ParcelPage(store: life.ephemeral && academic.isExample ? .example() : ParcelStore(ephemeral: life.ephemeral))
+            ParcelPage(store: academic.isExample ? .example() : ParcelStore(ephemeral: life.ephemeral))
             #else
             ParcelPage(store: ParcelStore())
             #endif
