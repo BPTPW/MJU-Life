@@ -55,6 +55,7 @@ struct ApplicationList: View {
     @State private var selection: StudentApplication?
     @State private var creating = false
     @State private var loading = false
+    @State private var refreshAfterLoading = false
     @State private var issue: String?
     private var available: Bool { academic.isSignedIn }
 
@@ -112,7 +113,11 @@ struct ApplicationList: View {
         .task(id: ObjectIdentifier(academic.student)) { await reload() }
         .refreshable { await reload() }
         .sheet(item: $selection) { row in
-            NavigationStack { ApplicationSheet(service: service, row: row) }
+            NavigationStack {
+                ApplicationSheet(service: service, row: row) {
+                    await reload(afterCancellation: true)
+                }
+            }
                 .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $creating, onDismiss: { Task { await reload() } }) {
@@ -120,10 +125,20 @@ struct ApplicationList: View {
         }
     }
 
-    private func reload() async {
-        guard available, !loading, !academic.isExample else { return }
+    private func reload(afterCancellation: Bool = false) async {
+        guard available, !academic.isExample else { return }
+        if loading {
+            if afterCancellation { refreshAfterLoading = true }
+            return
+        }
         loading = true
-        defer { loading = false }
+        defer {
+            loading = false
+            if refreshAfterLoading {
+                refreshAfterLoading = false
+                Task { await reload(afterCancellation: true) }
+            }
+        }
         issue = nil
         do {
             let client = academic.student

@@ -173,4 +173,30 @@ extension AcademicClient {
             form.submitPath, form: form.sendJSON ? nil : payload.map { ($0.key, $0.value) },
             json: form.sendJSON ? JSONEncoder().encode(payload) : nil)
     }
+
+    func cancelLeaveApplication(_ credentials: Credentials, id: String) async throws {
+        let bizCode = StudentService.leave.rawValue
+        let (instanceID, taskID) = try await withSession(credentials) { client in
+            let rows = try await client.studentPages(
+                "bizFlow/applylist.zf",
+                fields: [("bizCodes", bizCode), ("flowStatus", "underway")], post: true
+            )
+            guard let row = rows.first(where: {
+                $0.text("ID", "id") == id && ["underway", "进行中"].contains($0.text("FLOW_STATUS", "flowStatus"))
+            }) else {
+                throw CampusError.malformed("这份请假申请已不在进行中，请返回列表查看最新状态。")
+            }
+            let instanceID = row.text("INSTANCE_ID", "instanceId", "instance_id")
+            let taskID = row.text("TASKID", "taskId")
+            guard !instanceID.isEmpty, taskID.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) != nil
+            else {
+                throw CampusError.malformed("学工系统未返回完整的办理信息，暂时无法取消申请。")
+            }
+            return (instanceID, taskID)
+        }
+        // Keep the write outside session retries.
+        _ = try await studentData(
+            "bizFlow/fallbackBySelf/\(taskID).zf",
+            form: [("instanceId", instanceID), ("bizCode", bizCode)])
+    }
 }

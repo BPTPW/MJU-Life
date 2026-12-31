@@ -3,13 +3,16 @@ import SwiftUI
 struct ApplicationSheet: View {
     let service: StudentService
     let row: StudentApplication?
+    var refreshApplications: () async -> Void = {}
     @Environment(AcademicStore.self) private var academic
     @Environment(\.dismiss) private var dismiss
     @State private var form: StudentForm?
     @State private var values: [String: String] = [:]
     @State private var busy = false
     @State private var issue: String?
+    @State private var cancellationIssue: String?
     @State private var confirming = false
+    @State private var confirmingCancellation = false
     @State private var official = false
     @State private var submitted = false
     @State private var savedContact: [String: String] = [:]
@@ -21,7 +24,7 @@ struct ApplicationSheet: View {
             .scrollContentBackground(.hidden).background(Color.canvas)
             .navigationTitle(row == nil ? "新建" + service.title : "申请详情")
             .navigationBarTitleDisplayMode(.inline)
-            .interactiveDismissDisabled(busy || (row == nil && confirming))
+            .interactiveDismissDisabled(busy || confirming || confirmingCancellation)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭", systemImage: "xmark") { dismiss() }.disabled(busy).accessibilityIdentifier(
@@ -38,12 +41,14 @@ struct ApplicationSheet: View {
                                 _ = try form.payload(values)
                                 confirming = true
                             } catch { issue = AcademicStore.explain(error) }
-                        }.disabled(busy)
+                        }
+                        .confirmationDialog(
+                            "确认向学工系统提交这份申请？", isPresented: $confirming, titleVisibility: .visible
+                        ) {
+                            Button("确认提交") { Task { await submit() } }
+                        }
                     }
                 }
-            }
-            .confirmationDialog("确认向学工系统提交这份申请？", isPresented: $confirming, titleVisibility: .visible) {
-                Button("确认提交") { Task { await submit() } }
             }
             .task { await load() }
             .sheet(isPresented: $official) {
@@ -62,7 +67,7 @@ struct ApplicationSheet: View {
 
     private var content: some View {
         Form {
-            if academic.isExample { Text("示例模式，不会提交申请。") }
+            if academic.isExample { Text("示例模式，不会修改学工系统中的申请。") }
             if let row {
                 Section("办理进度") {
                     LabeledContent("状态", value: row.statusTitle)
@@ -103,7 +108,20 @@ struct ApplicationSheet: View {
             {
                 Button("打开学校原表单") { openOfficial() }
             }
+            if service == .leave, let row, row.active {
+                Section {
+                    if let cancellationIssue { Text(cancellationIssue).foregroundStyle(.red) }
+                    Button("取消申请", role: .destructive) { confirmingCancellation = true }
+                        .alert("取消这份请假申请？", isPresented: $confirmingCancellation) {
+                            Button("保留申请", role: .cancel) {}
+                            Button("确认取消", role: .destructive) {
+                                Task { await cancelLeave(row) }
+                            }
+                        }
+                }
+            }
         }
+        .scrollDismissesKeyboard(.immediately)
     }
 
     private func input(_ field: StudentField) -> Binding<String> {
@@ -205,8 +223,34 @@ struct ApplicationSheet: View {
             issue = submitted ? "申请已提交，但未能保存紧急联系人。" : AcademicStore.explain(error) + " 若网络中断，请先检查申请列表，避免重复提交。"
         }
     }
+
+    private func cancelLeave(_ row: StudentApplication) async {
+        guard !busy else { return }
+        #if DEBUG
+        if academic.isExample {
+            dismiss()
+            return
+        }
+        #endif
+        busy = true
+        cancellationIssue = nil
+        defer { busy = false }
+        do {
+            let credentials = try await academic.studentCredentials()
+            try await academic.student.cancelLeaveApplication(credentials, id: row.id)
+            await refreshApplications()
+            dismiss()
+        } catch {
+            cancellationIssue = AcademicStore.explain(error)
+        }
+    }
 }
 
 #if DEBUG
     #Preview { NavigationStack { ApplicationSheet(service: .leave, row: nil) }.exampleEnvironment() }
+    #Preview("进行中的请假") {
+        NavigationStack {
+            ApplicationSheet(service: .leave, row: Examples.applications.first)
+        }.exampleEnvironment()
+    }
 #endif
