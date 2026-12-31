@@ -15,6 +15,9 @@ struct LifePage: View {
                 .accessibilityIdentifier("powerEntry")
                 VStack(alignment: .leading, spacing: 12) {
                     VStack(spacing: 0) {
+                        ServiceRow(title: "快递取件", description: "取件码、身份码与账号绑定",
+                                   symbol: "shippingbox.fill", color: .purple) { navigation.destination = .parcel }
+                        Divider().padding(.leading, 74)
                         ServiceRow(
                             title: "洗烘计时",
                             description: "手动计时",
