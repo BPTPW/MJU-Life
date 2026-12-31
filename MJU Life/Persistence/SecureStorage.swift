@@ -4,7 +4,7 @@ import Security
 /// Single-device, non-synchronizing keychain items. Neither account numbers nor tokens are lookup
 /// keys.
 actor KeychainStore {
-    enum Item: String, Sendable { case identity, laundry, xiaoyi, water, emergency }
+    enum Item: String, Sendable { case identity, laundry, xiaoyi, water, emergency, parcels }
 
     static let shared = KeychainStore()
     private let service: String

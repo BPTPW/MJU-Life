@@ -64,3 +64,18 @@ extension ParcelTests {
         #expect(header.count > 50)
     }
 }
+
+extension ParcelTests {
+    @Test @MainActor func bindingPersistsAndLastUnbindRemovesKeychainItem() async throws {
+        let vault = KeychainStore(service: "parcel-tests-\(UUID())")
+        let store = ParcelStore(vault: vault)
+        let account = ParcelAccount(platform: .sf, number: "demo0000", token: "demo")
+        try await store.update(.sf, account: account)
+        let reopened = ParcelStore(vault: vault)
+        await reopened.load()
+        #expect(reopened.accounts[.sf]?.preview == "•••• 0000")
+        try await reopened.update(.sf, account: nil)
+        let data = try await vault.data(for: .parcels)
+        #expect(data == nil)
+    }
+}
