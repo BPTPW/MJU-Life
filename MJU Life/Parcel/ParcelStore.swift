@@ -7,7 +7,8 @@ final class ParcelStore {
     private(set) var parcels: [Parcel] = []
     private(set) var problems: [ParcelPlatform: String] = [:]
     private(set) var loaded = false
-    private(set) var refreshing = false
+    private var refreshID: UUID?
+    var refreshing: Bool { refreshID != nil }
     private(set) var needsRefresh = true
     private let vault: KeychainStore
     let ephemeral: Bool
@@ -41,15 +42,21 @@ final class ParcelStore {
             }
         }
         accounts = next
+        refreshID = nil
         problems[platform] = nil
-        parcels.removeAll { $0.platform == platform }
+        // 同一运单可能由多个账号补齐，换绑后不沿用合并过的个人信息。
+        if ephemeral { parcels.removeAll { $0.platform == platform } }
+        else { parcels.removeAll() }
         needsRefresh = true
     }
 
-    func refresh() async {
-        guard !refreshing, !accounts.isEmpty, !ephemeral else { return }
-        refreshing = true
-        defer { refreshing = false }
+    func refresh(onEntry: Bool = false) async {
+        guard !accounts.isEmpty, !ephemeral, !Task.isCancelled else { return }
+        // 切回取件码时，上次离开列表取消的任务可能还没退出。
+        guard onEntry ? needsRefresh : !refreshing else { return }
+        let id = UUID()
+        refreshID = id
+        defer { if refreshID == id { refreshID = nil } }
         let snapshot = Array(accounts.values)
         await withTaskGroup(of: (ParcelPlatform, [Parcel], String?).self) { group in
             for account in snapshot {
@@ -64,12 +71,15 @@ final class ParcelStore {
             }
             var rows: [Parcel] = []
             for await (platform, batch, error) in group {
-                guard !Task.isCancelled, accounts[platform] != nil else { continue }
+                guard !Task.isCancelled, refreshID == id else {
+                    group.cancelAll()
+                    return
+                }
                 problems[platform] = error
                 rows += batch
                 parcels = Parcel.merged(rows)
             }
-            if !Task.isCancelled { needsRefresh = false }
+            if !Task.isCancelled, refreshID == id { needsRefresh = false }
         }
     }
 

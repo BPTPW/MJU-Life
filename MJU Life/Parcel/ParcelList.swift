@@ -62,7 +62,7 @@ struct ParcelList: View {
             .padding(.vertical, 10)
         }
         .refreshable { await store.refresh() }
-        .task { if store.needsRefresh { await store.refresh() } }
+        .task { await store.refresh(onEntry: true) }
         .campusFeedback(.selection, trigger: detail?.id)
         .sheet(item: $detail) { item in
             NavigationStack { ParcelDetail(item: item) }
