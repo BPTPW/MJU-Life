@@ -20,3 +20,40 @@ struct ParcelTests {
         #expect(Set(rows.map(\.id)).count == 5)
     }
 }
+
+extension ParcelTests {
+    @Test func excludesCollectedAndInTransitOrders() throws {
+        let rows: [JSONMap] = [["status": "3", "signTime": "昨天"], ["pickedWaybill": true],
+                               ["pickupCode": "A1", "upCpCode": "ZTO"], ["status": "4"]]
+        let page = ParcelDecoder.cainiaoPage(["stationPackageAssembleList": [
+            ["stationMessageDTO": ["stationName": "北门"], "groupList": [["certainPickupWaybillList": rows]]]
+        ]])
+        #expect(page.count == 4)
+        #expect(page.parcels.map(\.code) == ["A1"])
+        #expect(page.parcels.first?.station == "北门")
+        #expect(page.parcels.first?.courier == "中通快递")
+
+        let orders = ParcelDecoder.duoduo([
+            "track_info_list": [["status_type": 500], ["status_type": 200],
+                                ["status_type": 400, "tracking_number": "A", "goods_name": "书"]],
+            "combine_list": [["company_name": "一区", "combine_track_list": [
+                ["pick_code": "取件码 1-2-3", "tracking_number": "A"]
+            ]]]
+        ])
+        let merged = Parcel.merged(orders)
+        #expect(merged.map(\.code) == ["1-2-3"])
+        #expect(merged.first?.goods == "书")
+        #expect(merged.first?.station == "一区")
+    }
+
+    @Test func stationGroupsAndCabinets() {
+        let ruyi = ParcelDecoder.ruyi(["waitTakeOrderResponseList": [
+            ["stationName": "二区", "orderList": [["takeCode": "001"], ["pickCode": "002"]]],
+            ["pickupCode": "003"]
+        ], "takeOrderResponseList": [["takeCode": "004"]]])
+        #expect(ruyi.map(\.code) == ["001", "002", "003"])
+        #expect(ruyi.first?.station == "二区")
+        let sf = ParcelDecoder.sf([["pickUpCode": "123"], ["pickUpCode": "123"]])
+        #expect(Parcel.merged(sf).count == 2)
+    }
+}
