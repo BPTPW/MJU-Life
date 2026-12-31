@@ -31,6 +31,7 @@ struct ParcelIdentityView: View {
     let store: ParcelStore
     let bind: () -> Void
     @Binding var selected: ParcelPlatform
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var fullScreen = false
     @State private var code = IdentityDisplay()
@@ -42,13 +43,16 @@ struct ParcelIdentityView: View {
                     HStack(spacing: 8) {
                         ForEach(ParcelPlatform.allCases) { platform in
                             let active = platform == selected
+                            let lightTint = platform == .sf && colorScheme == .dark
+                            let tint = lightTint ? Swatch.slate.ink : platform.color
+                            let titleColor = lightTint ? Swatch.slate.fill : Color.white
                             Button {
                                 withAnimation(.campus(reduceMotion)) { selected = platform }
                             } label: {
                                 Text(platform.rawValue).font(.subheadline.bold())
-                                    .foregroundStyle(active ? Color.white : Color.ink)
+                                    .foregroundStyle(active ? titleColor : Color.ink)
                                     .padding(.horizontal, 12).frame(minHeight: 44)
-                                    .glassEffect(.regular.tint(active ? platform.color : nil).interactive(),
+                                    .glassEffect(.regular.tint(active ? tint : nil).interactive(),
                                                  in: .capsule)
                             }
                             .buttonStyle(.plain)
@@ -238,6 +242,12 @@ private struct IdentityPanel: View {
 #Preview("身份码") {
     @Previewable @State var selected = ParcelPlatform.cainiao
     ParcelIdentityView(store: .example(), bind: {}, selected: $selected)
+}
+#Preview("驿收发 · 深色") {
+    @Previewable @State var selected = ParcelPlatform.sf
+    ParcelIdentityView(store: .example(), bind: {}, selected: $selected)
+        .background(Color.canvas)
+        .preferredColorScheme(.dark)
 }
 #Preview("身份码面板") {
     IdentityPanel(platform: .sf, preview: "•••• 3022", display: IdentityDisplay(), expanded: false) {}
