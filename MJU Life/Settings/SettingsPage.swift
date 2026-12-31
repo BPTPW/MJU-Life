@@ -29,10 +29,23 @@ struct SettingsPage: View {
             if academic.isSignedIn {
                 Section("校园同步") {
                     if let schedule = academic.schedule {
+                        let term = schedule.term
                         Button { navigation.destination = .term } label: {
                             LabeledContent("学期与周次") {
-                                Text(schedule.term.label).font(.footnote)
-                                Image(systemName: "chevron.right").font(.caption.bold())
+                                HStack(spacing: 6) {
+                                    ViewThatFits(in: .horizontal) {
+                                        Text(term.label).fixedSize(horizontal: true, vertical: false)
+                                        Text("\(term.year)–\(term.year + 1) · \(term.semester.title)")
+                                            .minimumScaleFactor(0.8)
+                                            .accessibilityLabel(term.label)
+                                    }
+                                    .font(.footnote)
+                                    .lineLimit(1)
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.bold())
+                                        .fixedSize()
+                                        .accessibilityHidden(true)
+                                }
                             }
                         }
                         .disabled(academic.isExample || academic.busy)
