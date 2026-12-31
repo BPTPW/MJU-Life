@@ -132,7 +132,10 @@ struct ParcelLogin: View {
                     perform { try await login() }
                 } label: {
                     HStack {
-                        if busy { ProgressView() }
+                        if busy {
+                            ProgressView().controlSize(.small).tint(.white)
+                                .frame(width: 18, height: 18)
+                        }
                         Text("登录并绑定").font(.headline)
                     }
                     .frame(maxWidth: .infinity).frame(minHeight: 28).foregroundStyle(.white)
