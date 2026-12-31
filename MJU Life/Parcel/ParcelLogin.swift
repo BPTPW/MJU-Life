@@ -135,7 +135,7 @@ struct ParcelLogin: View {
                         if busy { ProgressView() }
                         Text("登录并绑定").font(.headline)
                     }
-                    .frame(maxWidth: .infinity).frame(minHeight: 40)
+                    .frame(maxWidth: .infinity).frame(minHeight: 28).foregroundStyle(.white)
                 }
                 .buttonStyle(.glassProminent).tint(platform.color).controlSize(.large)
                 .disabled(store.ephemeral || sentTo.isEmpty || sentTo != phone || sms.isEmpty)

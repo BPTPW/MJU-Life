@@ -39,7 +39,7 @@ struct ParcelIdentityView: View {
         ScrollView {
             VStack(spacing: 16) {
                 ScrollView(.horizontal) {
-                    HStack(spacing: 10) {
+                    HStack(spacing: 8) {
                         ForEach(ParcelPlatform.allCases) { platform in
                             let active = platform == selected
                             Button {
@@ -47,7 +47,7 @@ struct ParcelIdentityView: View {
                             } label: {
                                 Text(platform.rawValue).font(.subheadline.bold())
                                     .foregroundStyle(active ? Color.white : Color.ink)
-                                    .padding(.horizontal, 15).frame(minHeight: 44)
+                                    .padding(.horizontal, 12).frame(minHeight: 44)
                                     .glassEffect(.regular.tint(active ? platform.color : nil).interactive(),
                                                  in: .capsule)
                             }
@@ -61,7 +61,7 @@ struct ParcelIdentityView: View {
                 .scrollIndicators(.hidden)
                 if let account = store.accounts[selected] {
                     IdentityPanel(platform: selected, preview: account.preview, display: code,
-                                  expanded: false) { fullScreen = true }
+                                  expanded: false, visible: !fullScreen) { fullScreen = true }
                         .padding(.horizontal, 18)
                     Notice(text: "请向驿站工作人员出示身份码，勿将截图发给他人。", symbol: "lock.fill")
                         .padding(.horizontal, 22)
@@ -138,64 +138,89 @@ private struct IdentityPanel: View {
     let preview: String
     let display: IdentityDisplay
     let expanded: Bool
+    var visible = true
     let toggle: () -> Void
     @Environment(ParcelStore.self) private var store
     @Environment(\.scenePhase) private var phase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        VStack(spacing: expanded ? 0 : 18) {
-            HStack {
-                Text(platform.rawValue).font(.title3.bold())
-                Text(preview).font(.subheadline).opacity(0.9)
-                Spacer()
-                control("刷新身份码", symbol: "arrow.clockwise", id: "refreshIdentity") {
-                    display.refresh()
+        Group {
+            if expanded {
+                HStack(spacing: 12) {
+                    Color.clear.frame(width: 44)
+                    content.frame(maxWidth: .infinity, maxHeight: .infinity)
+                    VStack {
+                        refreshButton
+                        Spacer()
+                        expandButton
+                    }
+                }
+            } else {
+                VStack(spacing: 18) {
+                    HStack {
+                        Text(platform.rawValue).font(.title3.bold())
+                        Text(preview).font(.subheadline).opacity(0.9)
+                        Spacer()
+                        refreshButton
+                    }
+                    content.frame(maxWidth: .infinity, minHeight: 236, maxHeight: 356)
+                    HStack {
+                        countdown
+                        Spacer()
+                        expandButton
+                    }.font(.subheadline)
                 }
             }
-            Group {
-                if phase != .active {
-                    Image(systemName: "lock.fill").font(.largeTitle)
-                } else if display.platform == platform, let image = display.image {
-                    Image(uiImage: image).interpolation(.none).resizable()
-                        .aspectRatio(contentMode: .fit)
-                        .padding(platform == .cainiao ? 24 : 10)
-                        .background(.white, in: .rect(cornerRadius: 18))
-                        .accessibilityLabel("\(platform.rawValue)身份码")
-                        .accessibilityIdentifier("identityImage")
-                        .privacySensitive()
-                } else if display.platform == platform, let error = display.error {
-                    Text(error).multilineTextAlignment(.center)
-                } else {
-                    ProgressView("正在获取身份码…").tint(.white)
-                }
-            }
-            .frame(maxWidth: .infinity, maxHeight: expanded ? .infinity : 356)
-            .frame(minHeight: expanded ? 0 : 236)
-            HStack {
-                if display.platform == platform && display.image != nil {
-                    if let expires = display.expires {
-                        TimelineView(.periodic(from: .now, by: 1)) { tick in
-                            let seconds = max(0, Int(ceil(expires.timeIntervalSince(tick.date))))
-                            Text("\(seconds) 秒后自动刷新")
-                                .monospacedDigit().contentTransition(.numericText(countsDown: true))
-                                .animation(.campus(reduceMotion), value: seconds)
-                        }
-                    } else { Text("长期有效") }
-                }
-                Spacer()
-                control(expanded ? "退出全屏" : "全屏显示",
-                        symbol: expanded ? "xmark" : "arrow.up.left.and.arrow.down.right",
-                        id: expanded ? "closeIdentity" : "expandIdentity", action: toggle)
-            }.font(.subheadline)
         }
         .padding(expanded ? 8 : 18)
         .foregroundStyle(.white)
         .background(platform.color, in: .rect(cornerRadius: expanded ? 0 : 26))
-        .task(id: "\(platform.id)-\(display.revision)-\(phase)") {
-            if phase == .active { await display.show(platform, store: store) }
+        .task(id: "\(platform.id)-\(display.revision)-\(phase)-\(visible)") {
+            if visible && phase == .active { await display.show(platform, store: store) }
         }
         .campusFeedback(.selection, trigger: display.revision)
+    }
+
+    @ViewBuilder private var content: some View {
+        if phase != .active {
+            Image(systemName: "lock.fill").font(.largeTitle)
+        } else if display.platform == platform, let image = display.image {
+            Image(uiImage: image).interpolation(.none).resizable()
+                .aspectRatio(contentMode: .fit)
+                .padding(platform == .cainiao ? 30 : 10)
+                .background(.white, in: .rect(cornerRadius: 18))
+                .accessibilityLabel("\(platform.rawValue)身份码")
+                .accessibilityIdentifier("identityImage")
+                .privacySensitive()
+        } else if display.platform == platform, let error = display.error {
+            Text(error).multilineTextAlignment(.center)
+        } else {
+            ProgressView("正在获取身份码…").tint(.white)
+        }
+    }
+
+    @ViewBuilder private var countdown: some View {
+        if display.platform == platform && display.image != nil {
+            if let expires = display.expires {
+                TimelineView(.periodic(from: .now, by: 1)) { tick in
+                    let seconds = max(0, Int(ceil(expires.timeIntervalSince(tick.date))))
+                    Text("\(seconds) 秒后自动刷新")
+                        .monospacedDigit().contentTransition(.numericText(countsDown: true))
+                        .animation(.campus(reduceMotion), value: seconds)
+                }
+            } else { Text("长期有效") }
+        }
+    }
+
+    private var refreshButton: some View {
+        control("刷新身份码", symbol: "arrow.clockwise", id: "refreshIdentity") { display.refresh() }
+    }
+
+    private var expandButton: some View {
+        control(expanded ? "退出全屏" : "全屏显示",
+                symbol: expanded ? "xmark" : "arrow.up.left.and.arrow.down.right",
+                id: expanded ? "closeIdentity" : "expandIdentity", action: toggle)
     }
 
     private func control(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
