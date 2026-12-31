@@ -1,7 +1,8 @@
-快递协议参考自同一仓库 app/src/main/java/com/mju/campus/data/pickup (e0a7e68)。
-PDD_8oxB.txt、PDD_fbeZ.txt 来自 app/src/main/assets/pdd/module_*.js，原样收录。
-校园目录取自 Yun1uo-07/Mju-tool，按 MIT 许可使用
+校园目录和快递服务参考 Yun1uo-07/Mju-tool，按 MIT 许可使用
 https://github.com/Yun1uo-07/Mju-tool
+
+快递协议参考 app/src/main/java/com/mju/campus/data/pickup (e0a7e68)。
+PDD_8oxB.txt、PDD_fbeZ.txt 来自 app/src/main/assets/pdd/module_*.js，原样收录。
 
 Rooms.json — app/src/main/assets/whq_rooms.json (0e3ab9c4ddf7b66e1c54e977b3e50b3f898753af)
 LaundryFloors.json — LeshuangModels.kt 中的设备楼层对应表 (e6094b80ce0f60b18001130eacb7904a9d31a8b6)

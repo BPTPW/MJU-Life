@@ -202,7 +202,7 @@ struct SettingsPage: View {
                     VStack(alignment: .leading, spacing: 18) {
                         Text("课表、考试和成绩来自学校教务系统，消息和申请来自学工系统。余电由微后勤提供，洗衣与直饮水数据由小依和亚都提供。")
                         Link(
-                            "Mju-tool · 校园目录",
+                            "Mju-tool · 校园目录与快递服务",
                             destination: URL(string: "https://github.com/Yun1uo-07/Mju-tool")!
                         )
                         if let url = Bundle.main.url(
