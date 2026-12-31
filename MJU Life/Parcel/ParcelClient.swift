@@ -73,24 +73,26 @@ extension ParcelClient {
         let api = "mtop.cainiao.pickup." + method
         let endpoint = "https://h5api.m.taobao.com/h5/\(api.lowercased())/1.0/"
         let appKey = "12574478"
-        var jar: [String: String] = [:]
-        for pair in token.components(separatedBy: "; ") {
-            let parts = pair.split(separator: "=", maxSplits: 1)
-            if parts.count == 2 { jar[String(parts[0])] = String(parts[1]) }
+        // 将登录 Cookie 放进同一个临时会话。网关更新签名令牌时，URLSession 仍会附带登录态。
+        if cookies(at: endpoint)["cookie2"] == nil {
+            for pair in token.components(separatedBy: "; ") {
+                let parts = pair.split(separator: "=", maxSplits: 1)
+                guard parts.count == 2, let cookie = HTTPCookie(properties: [
+                    .domain: ".taobao.com", .path: "/", .secure: "TRUE",
+                    .name: String(parts[0]), .value: String(parts[1])
+                ]) else { continue }
+                session.store(cookie)
+            }
         }
         for attempt in 0...1 {
-            jar.merge(cookies(at: endpoint)) { _, new in new }
-            let key = jar["_m_h5_tk"]?.prefix { $0 != "_" } ?? ""
+            let key = cookies(at: endpoint)["_m_h5_tk"]?.prefix { $0 != "_" } ?? ""
             let time = milliseconds
             let sign = md5("\(key)&\(time)&\(appKey)&\(data)")
             let json = try await request(endpoint, query: [
                 ("jsv", "2.6.1"), ("appKey", appKey), ("t", time), ("sign", sign),
                 ("api", api), ("v", "1.0"), ("needLogin", "true"), ("type", "originaljson"),
                 ("dataType", "json"), ("data", data)
-            ], headers: [
-                "Referer": "https://pages-fast.m.taobao.com/",
-                "Cookie": jar.map { "\($0.key)=\($0.value)" }.joined(separator: "; ")
-            ])
+            ], headers: ["Referer": "https://pages-fast.m.taobao.com/"])
             let status = (json["ret"] as? [String])?.first ?? ""
             if status.hasPrefix("SUCCESS"), let payload = json.object("data")["data"] as? JSONMap {
                 return payload

@@ -130,6 +130,10 @@ final nonisolated class PrivateSession: NSObject, HTTPTransport, URLSessionTaskD
         session.configuration.httpCookieStorage?.cookies(for: url) ?? []
     }
 
+    func store(_ cookie: HTTPCookie) {
+        session.configuration.httpCookieStorage?.setCookie(cookie)
+    }
+
     func send(_ request: URLRequest) async throws -> HTTPReply {
         let (data, response) = try await session.data(for: request, delegate: self)
         guard let response = response as? HTTPURLResponse, let url = response.url else {
