@@ -8,6 +8,10 @@
 	<false/>
 	<key>UIBackgroundModes</key>
 	<array><string>fetch</string></array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>返校打卡时使用当前位置，判断你是否位于学校设置的打卡范围内。</string>
+	<key>NSCameraUsageDescription</key>
+	<string>返校打卡任务要求拍照时，使用相机拍摄并上传打卡照片。</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSExceptionDomains</key>

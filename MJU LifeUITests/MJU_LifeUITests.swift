@@ -26,6 +26,55 @@ final class MJU_LifeUITests: XCTestCase {
     }
 
     #if DEBUG
+    func testExampleReturnCheckInWithAndWithoutPhoto() {
+        start(demo: true)
+
+        func selectPhotoMode(_ enabled: Bool) {
+            app.tabBars.buttons["设置"].tap()
+            app.swipeUp()
+            let toggle = app.switches["debugCheckInPhoto"]
+            for _ in 0..<3 where !toggle.isHittable { app.swipeUp() }
+            XCTAssertTrue(toggle.isHittable)
+            if (toggle.value as? String == "1") != enabled {
+                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).tap()
+            }
+            XCTAssertEqual(toggle.value as? String, enabled ? "1" : "0")
+        }
+
+        func openCheckIn() {
+            app.tabBars.buttons["学工"].tap()
+            tap("service-返校打卡")
+            XCTAssertTrue(app.staticTexts["已在打卡范围内"].waitForExistence(timeout: 8))
+        }
+
+        func closeCheckIn() {
+            app.navigationBars["返校打卡"].buttons.firstMatch.tap()
+        }
+
+        selectPhotoMode(false)
+        openCheckIn()
+        capture("定位打卡")
+        tap("checkInAction")
+        XCTAssertTrue(app.staticTexts["打卡成功"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.buttons["checkInAction"].isEnabled)
+        capture("打卡成功")
+        closeCheckIn()
+
+        selectPhotoMode(true)
+        openCheckIn()
+        XCTAssertTrue(app.buttons["checkInAction"].label.contains("拍照打卡"))
+        capture("拍照打卡")
+        tap("checkInAction")
+        capture("模拟相机")
+        tap("checkInCapture")
+        XCTAssertTrue(app.staticTexts["打卡成功"].waitForExistence(timeout: 5))
+        closeCheckIn()
+        openCheckIn()
+        XCTAssertTrue(app.buttons["checkInAction"].isEnabled)
+        closeCheckIn()
+        selectPhotoMode(false)
+    }
+
     func testDebugTimeCanBeAppliedAndRestored() {
         start(demo: false)
         app.tabBars.buttons["设置"].tap()

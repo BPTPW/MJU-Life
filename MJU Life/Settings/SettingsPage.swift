@@ -17,6 +17,7 @@ struct SettingsPage: View {
 
     #if DEBUG
         @State private var greetingError: String?
+        @AppStorage(CheckInTask.examplePhotoKey) private var checkInPhoto = false
     #endif
 
     var body: some View {
@@ -130,6 +131,8 @@ struct SettingsPage: View {
             }
             #if DEBUG
                 Section("调试") {
+                    Toggle("返校打卡-拍照", isOn: $checkInPhoto)
+                        .accessibilityIdentifier("debugCheckInPhoto")
                     NavigationLink {
                         DebugTimeSettings(date: navigation.appTime())
                     } label: {

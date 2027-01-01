@@ -22,7 +22,7 @@ struct StudentPage: View {
                         selection = .vacation
                     }
                     Divider().padding(.leading, 74)
-                    ServiceRow(title: "返校打卡", description: "暂未开放", symbol: "location.fill", color: .slate) {
+                    ServiceRow(title: "返校打卡", description: "查看任务与打卡范围", symbol: "location.fill", color: .slate) {
                         selection = .checkIn
                     }
                 }.campusCard()
@@ -33,7 +33,7 @@ struct StudentPage: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(item: $selection) { service in
             if service == .checkIn {
-                ContentUnavailableView("返校打卡暂未开放", systemImage: "location")
+                CheckInPage().id(academic.username)
             } else {
                 ApplicationList(service: service).id(academic.username)
             }

@@ -1,0 +1,302 @@
+import AVFoundation
+import CoreLocation
+import SwiftUI
+
+struct CheckInPage: View {
+    @Environment(AcademicStore.self) private var academic
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.openURL) private var openURL
+    @State private var location = CheckInLocation()
+    @State private var task: CheckInTask?
+    @State private var loading = true
+    @State private var submitting = false
+    @State private var issue: String?
+    @State private var needsReload = false
+    @State private var cameraPresented = false
+    @State private var photo: Data?
+    @State private var completion: Date?
+    @State private var successCount = 0
+    @State private var now = Date.now
+
+    #if DEBUG
+        @AppStorage(CheckInTask.examplePhotoKey) private var examplePhoto = false
+        @State private var exampleCaptured = false
+    #endif
+
+    private var visibleLocation: CLLocation? {
+        #if DEBUG
+            if academic.isExample { return CheckInTask.exampleLocation }
+        #endif
+        return location.latest
+    }
+
+    private var status: CheckInStatus {
+        guard let task else { return .unavailable }
+        if let completion {
+            return .completed(CampusCalendar.clock(completion))
+        }
+        if task.completed { return .completed(task.completedAt) }
+        if !task.allowsCheckIn { return .unavailable }
+        if !task.isWithinWindow(at: now) { return .outsideHours }
+        if needsReload { return .needsReload }
+        if task.areas.isEmpty { return .missingAreas }
+        #if DEBUG
+            if academic.isExample, task.areas.contains(where: { $0.contains(CheckInTask.exampleLocation) }) {
+                return .ready
+            }
+        #endif
+        guard let position = location.current(at: now) else { return .locating(location.issue) }
+        return task.areas.contains { $0.contains(position) } ? .ready : .outside
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if !academic.isSignedIn {
+                    LoginInvitation()
+                } else if loading {
+                    ProgressView("正在读取打卡任务").frame(maxWidth: .infinity).padding(.top, 48)
+                } else if let task {
+                    if !task.areas.isEmpty {
+                        CheckInMap(areas: task.areas, location: visibleLocation)
+                            .containerRelativeFrame(.vertical) { height, _ in max(235, height * 0.63) }
+                    }
+                    CheckInDetails(task: task, status: status, isExample: academic.isExample)
+                    if let issue { Notice(text: issue, symbol: "exclamationmark.triangle.fill") }
+                    if status.isLocating {
+                        Button(location.needsSettings ? "打开系统设置" : "重新定位",
+                               systemImage: location.needsSettings ? "gearshape" : "location") {
+                            if location.needsSettings { openSettings() }
+                            else { location.start() }
+                        }
+                        .buttonStyle(.bordered)
+                    }
+                } else {
+                    ContentUnavailableView(
+                        issue == nil ? "暂无打卡任务" : "暂时无法读取任务",
+                        systemImage: "location.slash",
+                        description: issue.map { Text($0) }
+                    )
+                    Button("重新读取", systemImage: "arrow.clockwise") { Task { await load() } }
+                        .buttonStyle(.bordered)
+                        .frame(maxWidth: .infinity)
+                }
+            }
+            .padding(.horizontal, 19).padding(.vertical, 12)
+        }
+        .background(Color.canvas)
+        .navigationTitle("返校打卡")
+        .navigationBarTitleDisplayMode(.inline)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let task, !loading {
+                Button {
+                    if needsReload { Task { await load() } }
+                    else { startCheckIn(task) }
+                } label: {
+                    Group {
+                        if submitting {
+                            HStack { ProgressView(); Text("正在打卡…") }
+                        } else {
+                            Label(
+                                buttonTitle(for: task),
+                                systemImage: needsReload ? "arrow.clockwise" :
+                                    (status.isCompleted ? "checkmark.circle.fill" : task.requiresPhoto ? "camera.fill" : "location.fill")
+                            )
+                        }
+                    }
+                    .font(.headline)
+                    .frame(maxWidth: .infinity, minHeight: 36)
+                }
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.capsule)
+                .tint(.cobalt)
+                .disabled(submitting || (!needsReload && status != .ready))
+                .accessibilityIdentifier("checkInAction")
+                .padding(.horizontal, 19).padding(.vertical, 10)
+                .background(.bar)
+            }
+        }
+        .toolbar {
+            if academic.isSignedIn && !academic.isExample && !loading && !submitting {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("重新读取任务", systemImage: "arrow.clockwise") { Task { await load() } }
+                }
+            }
+        }
+        .task(id: ObjectIdentifier(academic.student)) { await load() }
+        .task {
+            while !Task.isCancelled {
+                now = .now
+                try? await Task.sleep(for: .seconds(3))
+            }
+        }
+        .onAppear { startLocationIfNeeded() }
+        .onDisappear { if !cameraPresented { location.stop() } }
+        .fullScreenCover(isPresented: $cameraPresented, onDismiss: finishCamera) {
+            #if DEBUG
+                if academic.isExample {
+                    CheckInExampleCamera {
+                        exampleCaptured = true
+                        cameraPresented = false
+                    } cancel: { cameraPresented = false }
+                } else {
+                    deviceCamera
+                }
+            #else
+                deviceCamera
+            #endif
+        }
+        .campusFeedback(.success, trigger: successCount)
+    }
+
+    private var deviceCamera: some View {
+        CheckInCamera { captured in
+            photo = captured
+            cameraPresented = false
+        }
+        .ignoresSafeArea()
+    }
+
+    private func buttonTitle(for task: CheckInTask) -> String {
+        if needsReload { return "查看最新打卡状态" }
+        if status.isCompleted { return "已打卡" }
+        return task.requiresPhoto ? "拍照打卡" : "立即打卡"
+    }
+
+    private func startLocationIfNeeded() {
+        if !academic.isExample, let task, task.allowsCheckIn, !task.completed, !task.areas.isEmpty,
+           completion == nil {
+            location.start()
+        }
+    }
+
+    private func load() async {
+        guard academic.isSignedIn else { loading = false; return }
+        loading = true
+        location.stop()
+        issue = nil
+        defer { loading = false }
+        #if DEBUG
+            if academic.isExample {
+                task = CheckInTask.example(requiresPhoto: examplePhoto)
+                completion = nil
+                needsReload = false
+                return
+            }
+        #endif
+        do {
+            let client = academic.student
+            let credentials = try await academic.studentCredentials()
+            let result = try await client.checkInTask(credentials)
+            try Task.checkCancellation()
+            guard client === academic.student else { return }
+            task = result
+            completion = nil
+            needsReload = false
+            now = .now
+            startLocationIfNeeded()
+        } catch {
+            if !Task.isCancelled {
+                task = nil
+                issue = AcademicStore.explain(error)
+            }
+        }
+    }
+
+    private func startCheckIn(_ task: CheckInTask) {
+        guard status == .ready, !submitting else { return }
+        issue = nil
+        if task.requiresPhoto {
+            #if DEBUG
+                if academic.isExample { cameraPresented = true; return }
+            #endif
+            guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+                issue = "此设备没有可用的相机。"
+                return
+            }
+            submitting = true
+            Task {
+                let allowed = await AVCaptureDevice.requestAccess(for: .video)
+                submitting = false
+                if allowed, status == .ready { cameraPresented = true }
+                if !allowed { issue = "请在系统设置中允许使用相机后重试。" }
+            }
+        } else {
+            submit(task, photo: nil)
+        }
+    }
+
+    private func finishCamera() {
+        guard let task else { return }
+        #if DEBUG
+            if exampleCaptured {
+                exampleCaptured = false
+                submit(task, photo: nil)
+                return
+            }
+        #endif
+        if let captured = photo {
+            photo = nil
+            submit(task, photo: captured)
+        }
+    }
+
+    private func submit(_ task: CheckInTask, photo: Data?) {
+        guard !submitting, completion == nil else { return }
+        #if DEBUG
+            if academic.isExample {
+                complete()
+                return
+            }
+        #endif
+        let date = Date.now
+        guard task.isWithinWindow(at: date), let fix = location.current(at: date),
+              task.areas.contains(where: { $0.contains(fix) }) else {
+            now = date
+            issue = "当前位置或打卡时段已变化，请检查后重试。"
+            return
+        }
+        submitting = true
+        issue = nil
+        Task {
+            defer { submitting = false }
+            do {
+                let client = academic.student
+                let credentials = try await academic.studentCredentials()
+                let address = try await CheckInLocation.address(for: fix)
+                guard client === academic.student else { return }
+                let date = Date.now
+                guard task.isWithinWindow(at: date), let current = location.current(at: date),
+                      current.distance(from: fix) <= 50,
+                      task.areas.contains(where: { $0.contains(current) }) else {
+                    now = date
+                    issue = "定位已变化，请重新打卡。"
+                    return
+                }
+                needsReload = true
+                try await client.submitCheckIn(credentials, task: task, address: address, photo: photo)
+                needsReload = false
+                complete()
+            } catch {
+                if !Task.isCancelled {
+                    issue = needsReload ? "未能确认打卡结果，请先查看最新状态。\n" + AcademicStore.explain(error)
+                        : AcademicStore.explain(error)
+                }
+            }
+        }
+    }
+
+    private func complete() {
+        location.stop()
+        withAnimation(.campus(reduceMotion)) { completion = .now }
+        successCount += 1
+    }
+
+    private func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+    }
+}
+
+#if DEBUG
+#Preview { NavigationStack { CheckInPage() }.exampleEnvironment() }
+#endif
