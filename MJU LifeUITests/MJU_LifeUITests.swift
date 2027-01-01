@@ -55,7 +55,7 @@ final class MJU_LifeUITests: XCTestCase {
     }
 
     func testExampleReturnCheckInWithAndWithoutPhoto() {
-        start(demo: true)
+        start(demo: true, extraArguments: ["--ui-test-check-in-camera"])
 
         func selectPhotoMode(_ enabled: Bool) {
             app.tabBars.buttons["设置"].tap()

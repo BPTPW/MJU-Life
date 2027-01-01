@@ -142,7 +142,7 @@ struct CheckInPage: View {
         }
         .fullScreenCover(isPresented: $cameraPresented, onDismiss: finishCamera) {
             #if DEBUG
-                if academic.isExample {
+                if usesExampleCamera {
                     CheckInExampleCamera {
                         exampleCaptured = true
                         cameraPresented = false
@@ -156,6 +156,17 @@ struct CheckInPage: View {
         }
         .campusFeedback(.success, trigger: successCount)
     }
+
+    #if DEBUG
+        private var usesExampleCamera: Bool {
+            #if targetEnvironment(simulator)
+                academic.isExample && (!UIImagePickerController.isSourceTypeAvailable(.camera)
+                    || ProcessInfo.processInfo.arguments.contains("--ui-test-check-in-camera"))
+            #else
+                false
+            #endif
+        }
+    #endif
 
     private var deviceCamera: some View {
         CheckInCamera { captured in
@@ -236,7 +247,10 @@ struct CheckInPage: View {
         issue = nil
         if task.requiresPhoto {
             #if DEBUG
-                if academic.isExample { cameraPresented = true; return }
+                if usesExampleCamera {
+                    cameraPresented = true
+                    return
+                }
             #endif
             guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
                 issue = "此设备没有可用的相机。"
