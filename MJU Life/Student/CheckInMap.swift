@@ -5,7 +5,11 @@ struct CheckInMap: View {
     let areas: [CheckInArea]
     let location: CLLocation?
     let isExample: Bool
-    @State private var position: MapCameraPosition = .automatic
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var position: MapCameraPosition = .region(
+        MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 26.056, longitude: 119.202),
+                           latitudinalMeters: 12_000, longitudinalMeters: 12_000)
+    )
 
     var body: some View {
         Map(position: $position, interactionModes: [.pan, .zoom]) {
@@ -39,11 +43,11 @@ struct CheckInMap: View {
             }
         }
         .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll, showsTraffic: false))
-        .onAppear { showArea() }
-        .onChange(of: areas.count) { showArea() }
+        .onChange(of: fittedBounds, initial: true) { showArea() }
         .overlay(alignment: .topTrailing) {
             VStack(spacing: 8) {
                 Button("查看打卡范围", systemImage: "map") { showArea() }
+                    .disabled(fittedBounds == nil)
                 Button("查看我的位置", systemImage: "location.fill") {
                     showLocation()
                 }
@@ -67,6 +71,14 @@ struct CheckInMap: View {
     }
 
     private func showArea() {
+        guard let fittedBounds else { return }
+        withAnimation(.campus(reduceMotion)) {
+            position = .rect(MKMapRect(x: fittedBounds.minX, y: fittedBounds.minY,
+                                      width: fittedBounds.width, height: fittedBounds.height))
+        }
+    }
+
+    private var fittedBounds: CGRect? {
         let bounds = areas.reduce(MKMapRect.null) { result, area in
             let rect: MKMapRect
             switch area {
@@ -77,10 +89,10 @@ struct CheckInMap: View {
             }
             return result.union(rect)
         }
-        guard !bounds.isNull else { return }
-        let fittedBounds = bounds.insetBy(dx: -max(bounds.width * 0.30, 110),
-                                         dy: -max(bounds.height * 0.30, 110))
-        position = .rect(fittedBounds)
+        guard !bounds.isNull else { return nil }
+        let padded = bounds.insetBy(dx: -max(bounds.width * 0.30, 110),
+                                    dy: -max(bounds.height * 0.30, 110))
+        return CGRect(x: padded.minX, y: padded.minY, width: padded.width, height: padded.height)
     }
 }
 

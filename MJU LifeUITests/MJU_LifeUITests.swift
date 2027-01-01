@@ -4,10 +4,11 @@ import XCTest
 final class MJU_LifeUITests: XCTestCase {
     private let app = XCUIApplication()
 
-    private func start(demo: Bool) {
+    private func start(demo: Bool, extraArguments: [String] = []) {
         continueAfterFailure = false
         app.launchArguments = ["--ui-test", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         if demo { app.launchArguments.append("--mju-example") }
+        app.launchArguments += extraArguments
         app.launch()
         XCTAssertTrue(app.tabBars.buttons["学习"].waitForExistence(timeout: 10))
     }
@@ -26,6 +27,33 @@ final class MJU_LifeUITests: XCTestCase {
     }
 
     #if DEBUG
+    func testReturnCheckInShowsMapWhileLoadingAndPullsToRefresh() {
+        start(demo: true, extraArguments: ["--ui-test-check-in-loading"])
+        app.tabBars.buttons["学工"].tap()
+        tap("service-返校打卡")
+
+        let placeholder = app.descendants(matching: .any)["checkInLoading"].firstMatch
+        let map = app.descendants(matching: .any)["checkInMap"].firstMatch
+        let title = app.staticTexts["闽江学院返校打卡"]
+
+        XCTAssertTrue(placeholder.exists)
+        XCTAssertTrue(map.exists)
+        capture("打卡加载占位")
+        XCTAssertTrue(title.waitForExistence(timeout: 6))
+        XCTAssertFalse(app.navigationBars["返校打卡"].buttons["重新读取任务"].exists)
+        capture("加载后的打卡范围")
+        let window = app.descendants(matching: .any)["checkInWindow"].firstMatch
+        let previousWindow = window.label
+
+        // Drag in the scroll view's margin so the map does not interpret the gesture as a pan.
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.28))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.90))
+        start.press(forDuration: 0.05, thenDragTo: end)
+        XCTAssertTrue(title.waitForExistence(timeout: 6))
+        XCTAssertTrue(map.exists)
+        XCTAssertNotEqual(window.label, previousWindow)
+    }
+
     func testExampleReturnCheckInWithAndWithoutPhoto() {
         start(demo: true)
 

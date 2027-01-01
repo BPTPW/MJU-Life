@@ -8,7 +8,9 @@ struct CheckInPage: View {
     @Environment(\.openURL) private var openURL
     @State private var location = CheckInLocation()
     @State private var task: CheckInTask?
-    @State private var loading = true
+    @State private var loaded = false
+    @State private var loading = false
+    @State private var refreshTask: Task<Void, Never>?
     @State private var submitting = false
     @State private var issue: String?
     @State private var needsReload = false
@@ -54,43 +56,42 @@ struct CheckInPage: View {
             VStack(alignment: .leading, spacing: 16) {
                 if !academic.isSignedIn {
                     LoginInvitation()
-                } else if loading {
-                    ProgressView("正在读取打卡任务").frame(maxWidth: .infinity).padding(.top, 48)
-                } else if let task {
-                    if !task.areas.isEmpty {
-                        CheckInMap(areas: task.areas, location: visibleLocation, isExample: academic.isExample)
-                            .containerRelativeFrame(.vertical) { height, _ in max(235, height * 0.63) }
-                    }
-                    CheckInDetails(task: task, status: status, isExample: academic.isExample)
-                    if let issue { Notice(text: issue, symbol: "exclamationmark.triangle.fill") }
-                    if status.isLocating {
-                        Button(location.needsSettings ? "打开系统设置" : "重新定位",
-                               systemImage: location.needsSettings ? "gearshape" : "location") {
-                            if location.needsSettings { openSettings() }
-                            else { location.start() }
-                        }
-                        .buttonStyle(.bordered)
-                    }
                 } else {
-                    ContentUnavailableView(
-                        issue == nil ? "暂无打卡任务" : "暂时无法读取任务",
-                        systemImage: "location.slash",
-                        description: issue.map { Text($0) }
-                    )
-                    Button("重新读取", systemImage: "arrow.clockwise") { Task { await load() } }
-                        .buttonStyle(.bordered)
-                        .frame(maxWidth: .infinity)
+                    CheckInMap(areas: task?.areas ?? [], location: visibleLocation, isExample: academic.isExample)
+                        .containerRelativeFrame(.vertical) { height, _ in max(235, height * 0.63) }
+                    if !loaded || loading {
+                        CheckInDetailsPlaceholder()
+                    } else if let task {
+                        CheckInDetails(task: task, status: status, isExample: academic.isExample)
+                        if let issue { Notice(text: issue, symbol: "exclamationmark.triangle.fill") }
+                        if status.isLocating {
+                            Button(location.needsSettings ? "打开系统设置" : "重新定位",
+                                   systemImage: location.needsSettings ? "gearshape" : "location") {
+                                if location.needsSettings { openSettings() }
+                                else { location.start() }
+                            }
+                            .buttonStyle(.bordered)
+                        }
+                    } else {
+                        ContentUnavailableView(
+                            issue == nil ? "暂无打卡任务" : "暂时无法读取任务",
+                            systemImage: "location.slash",
+                            description: Text(issue.map { $0 + "\n下拉可重试。" } ?? "下拉查看是否有新任务。")
+                        )
+                    }
                 }
             }
             .padding(.horizontal, 19).padding(.vertical, 12)
         }
+        .scrollBounceBehavior(.always, axes: .vertical)
+        .refreshable { await refresh()?.value }
         .background(Color.canvas)
         .navigationTitle("返校打卡")
         .navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let task, !loading {
+            if let task {
                 Button {
-                    if needsReload { Task { await load() } }
+                    if needsReload { refresh() }
                     else { startCheckIn(task) }
                 } label: {
                     Group {
@@ -110,16 +111,11 @@ struct CheckInPage: View {
                 .buttonStyle(.glassProminent)
                 .buttonBorderShape(.capsule)
                 .tint(.cobalt)
-                .disabled(submitting || (!needsReload && status != .ready))
+                .disabled(loading || submitting || (!needsReload && status != .ready))
                 .accessibilityIdentifier("checkInAction")
                 .padding(.horizontal, 19).padding(.vertical, 10)
-            }
-        }
-        .toolbar {
-            if academic.isSignedIn && !academic.isExample && !loading && !submitting {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button("重新读取任务", systemImage: "arrow.clockwise") { Task { await load() } }
-                }
+            } else if academic.isSignedIn && (!loaded || loading) {
+                Color.clear.frame(height: 64).allowsHitTesting(false).accessibilityHidden(true)
             }
         }
         .task(id: ObjectIdentifier(academic.student)) { await load() }
@@ -129,8 +125,12 @@ struct CheckInPage: View {
                 try? await Task.sleep(for: .seconds(3))
             }
         }
-        .onAppear { startLocationIfNeeded() }
-        .onDisappear { if !cameraPresented { location.stop() } }
+        .onAppear { updateLocationTracking() }
+        .onDisappear {
+            refreshTask?.cancel()
+            refreshTask = nil
+            if !cameraPresented { location.stop() }
+        }
         .fullScreenCover(isPresented: $cameraPresented, onDismiss: finishCamera) {
             #if DEBUG
                 if academic.isExample {
@@ -162,23 +162,41 @@ struct CheckInPage: View {
         return task.requiresPhoto ? "拍照打卡" : "立即打卡"
     }
 
-    private func startLocationIfNeeded() {
+    private func updateLocationTracking() {
         if !academic.isExample, let task, task.allowsCheckIn, !task.completed, !task.areas.isEmpty,
            completion == nil {
             location.start()
+        } else {
+            location.stop()
         }
     }
 
+    @discardableResult
+    private func refresh() -> Task<Void, Never>? {
+        guard refreshTask == nil, !loading, !submitting, academic.isSignedIn else { return nil }
+        let task = Task {
+            await load()
+            if !Task.isCancelled { refreshTask = nil }
+        }
+        refreshTask = task
+        return task
+    }
+
     private func load() async {
-        guard academic.isSignedIn else { loading = false; return }
+        guard !Task.isCancelled, academic.isSignedIn, !loading, !submitting else { return }
         loading = true
-        location.stop()
         issue = nil
-        defer { loading = false }
+        defer {
+            loading = false
+            if !Task.isCancelled { loaded = true }
+        }
         #if DEBUG
             if academic.isExample {
+                if ProcessInfo.processInfo.arguments.contains("--ui-test-check-in-loading") {
+                    try? await Task.sleep(for: .seconds(2.5))
+                    guard !Task.isCancelled else { return }
+                }
                 task = CheckInTask.example(requiresPhoto: examplePhoto)
-                completion = nil
                 needsReload = false
                 return
             }
@@ -193,10 +211,11 @@ struct CheckInPage: View {
             completion = nil
             needsReload = false
             now = .now
-            startLocationIfNeeded()
+            updateLocationTracking()
         } catch {
             if !Task.isCancelled {
                 task = nil
+                location.stop()
                 issue = AcademicStore.explain(error)
             }
         }

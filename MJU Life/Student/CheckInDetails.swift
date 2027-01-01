@@ -80,6 +80,7 @@ struct CheckInDetails: View {
                         .font(.footnote)
                         .foregroundStyle(Color.muted)
                         .monospacedDigit()
+                        .accessibilityIdentifier("checkInWindow")
                 }
                 if task.requiresPhoto && !status.isCompleted {
                     Label(task.photoInstructions.isEmpty ? "本次打卡需要现场拍照" : task.photoInstructions,
@@ -112,3 +113,56 @@ struct CheckInDetails: View {
     CheckInDetails(task: .example(requiresPhoto: true), status: .ready, isExample: true).padding()
 }
 #endif
+
+struct CheckInDetailsPlaceholder: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        skeleton
+            .overlay {
+                if !reduceMotion {
+                    TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+                        GeometryReader { geometry in
+                            let phase = context.date.timeIntervalSinceReferenceDate
+                                .truncatingRemainder(dividingBy: 1.45) / 1.45
+                            let width = geometry.size.width
+                            LinearGradient(colors: [.clear, .paper.opacity(0.82), .clear],
+                                           startPoint: .leading, endPoint: .trailing)
+                                .frame(width: width * 0.55)
+                                .offset(x: width * (phase * 1.55 - 0.55))
+                        }
+                    }
+                    .mask { skeleton }
+                    .allowsHitTesting(false)
+                }
+            }
+            .padding(15)
+            .campusCard()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("正在读取打卡任务")
+            .accessibilityIdentifier("checkInLoading")
+    }
+
+    private var skeleton: some View {
+        VStack(alignment: .leading, spacing: 13) {
+            VStack(alignment: .leading, spacing: 8) {
+                strip(width: 185, height: 21)
+                strip(width: 232, height: 11)
+            }
+            Divider()
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 12)
+                    .frame(width: 37, height: 37)
+                strip(width: 116, height: 13)
+            }
+        }
+        .foregroundStyle(Color.ink.opacity(0.10))
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func strip(width: CGFloat, height: CGFloat) -> some View {
+        Capsule().frame(maxWidth: width).frame(height: height)
+    }
+}
+
+#Preview("打卡加载") { CheckInDetailsPlaceholder().padding() }
