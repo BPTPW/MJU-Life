@@ -41,12 +41,12 @@ struct CheckInPage: View {
         if needsReload { return .needsReload }
         if task.areas.isEmpty { return .missingAreas }
         #if DEBUG
-            if academic.isExample, task.areas.contains(where: { $0.contains(CheckInTask.exampleLocation) }) {
+            if academic.isExample, task.contains(CheckInTask.exampleLocation) {
                 return .ready
             }
         #endif
         guard let position = location.current(at: now) else { return .locating(location.issue) }
-        return task.areas.contains { $0.contains(position) } ? .ready : .outside
+        return task.contains(position) ? .ready : .outside
     }
 
     var body: some View {
@@ -58,7 +58,7 @@ struct CheckInPage: View {
                     ProgressView("正在读取打卡任务").frame(maxWidth: .infinity).padding(.top, 48)
                 } else if let task {
                     if !task.areas.isEmpty {
-                        CheckInMap(areas: task.areas, location: visibleLocation)
+                        CheckInMap(areas: task.areas, location: visibleLocation, isExample: academic.isExample)
                             .containerRelativeFrame(.vertical) { height, _ in max(235, height * 0.63) }
                     }
                     CheckInDetails(task: task, status: status, isExample: academic.isExample)
@@ -113,7 +113,6 @@ struct CheckInPage: View {
                 .disabled(submitting || (!needsReload && status != .ready))
                 .accessibilityIdentifier("checkInAction")
                 .padding(.horizontal, 19).padding(.vertical, 10)
-                .background(.bar)
             }
         }
         .toolbar {
@@ -251,7 +250,7 @@ struct CheckInPage: View {
         #endif
         let date = Date.now
         guard task.isWithinWindow(at: date), let fix = location.current(at: date),
-              task.areas.contains(where: { $0.contains(fix) }) else {
+              task.contains(fix) else {
             now = date
             issue = "当前位置或打卡时段已变化，请检查后重试。"
             return
@@ -268,7 +267,7 @@ struct CheckInPage: View {
                 let date = Date.now
                 guard task.isWithinWindow(at: date), let current = location.current(at: date),
                       current.distance(from: fix) <= 50,
-                      task.areas.contains(where: { $0.contains(current) }) else {
+                      task.contains(current) else {
                     now = date
                     issue = "定位已变化，请重新打卡。"
                     return

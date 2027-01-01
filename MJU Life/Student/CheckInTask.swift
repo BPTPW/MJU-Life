@@ -23,6 +23,11 @@ nonisolated struct CheckInTask: Sendable {
         return formatter
     }()
 
+    func contains(_ location: CLLocation) -> Bool {
+        let coordinate = CheckInCoordinate.schoolCoordinate(forGPS: location.coordinate)
+        return areas.contains { $0.containsSchoolCoordinate(coordinate) }
+    }
+
     func isWithinWindow(at date: Date) -> Bool {
         let startDate = Self.dateFormatter.date(from: start)
         let endDate = Self.dateFormatter.date(from: end)
@@ -30,6 +35,7 @@ nonisolated struct CheckInTask: Sendable {
     }
 }
 
+/// The school and the mainland AMap basemap use GCJ-02 coordinates for these boundaries.
 nonisolated enum CheckInArea: Sendable {
     case circle(center: CLLocationCoordinate2D, radius: CLLocationDistance)
     case polygon([CLLocationCoordinate2D])
@@ -62,19 +68,19 @@ nonisolated enum CheckInArea: Sendable {
         else { return nil }
         let coordinate = CLLocationCoordinate2D(latitude: latitude, longitude: longitude)
         guard CLLocationCoordinate2DIsValid(coordinate) else { return nil }
-        return AMapCoordinate.toWGS84(coordinate)
+        return coordinate
     }
 
-    func contains(_ location: CLLocation) -> Bool {
+    func containsSchoolCoordinate(_ point: CLLocationCoordinate2D) -> Bool {
         switch self {
         case let .circle(center, radius):
-            return location.distance(from: CLLocation(latitude: center.latitude, longitude: center.longitude)) <= radius
+            let position = MKMapPoint(point)
+            return position.distance(to: MKMapPoint(center)) <= radius
         case let .polygon(vertices):
             let path = CGMutablePath()
             path.addLines(between: vertices.map { MKMapPoint($0).point })
             path.closeSubpath()
-            let point = MKMapPoint(location.coordinate).point
-            return path.contains(point, using: .evenOdd)
+            return path.contains(MKMapPoint(point).point, using: .evenOdd)
         }
     }
 }
@@ -83,16 +89,17 @@ private nonisolated extension MKMapPoint {
     var point: CGPoint { CGPoint(x: x, y: y) }
 }
 
-private nonisolated enum AMapCoordinate {
-    // The school draws its boundaries with AMap (GCJ-02). Core Location supplies WGS-84.
-    static func toWGS84(_ point: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
-        var estimate = point
-        for _ in 0..<3 {
-            let projected = offset(latitude: estimate.latitude, longitude: estimate.longitude)
-            estimate.latitude = point.latitude - projected.latitude
-            estimate.longitude = point.longitude - projected.longitude
-        }
-        return estimate
+nonisolated enum CheckInCoordinate {
+    /// Core Location fixes are WGS-84; use GCJ-02 when comparing them with school boundaries.
+    /// Reference: https://gist.github.com/ringsaturn/58dfc8c60783cebd16060ecdeafd74f8
+    static func schoolCoordinate(forGPS point: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
+        guard (0.8293...55.8271).contains(point.latitude),
+              (72.004...137.8347).contains(point.longitude) else { return point }
+        let shift = offset(latitude: point.latitude, longitude: point.longitude)
+        return CLLocationCoordinate2D(
+            latitude: point.latitude + shift.latitude,
+            longitude: point.longitude + shift.longitude
+        )
     }
 
     private static func offset(latitude: Double, longitude: Double) -> CLLocationCoordinate2D {

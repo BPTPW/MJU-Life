@@ -15,14 +15,15 @@ extension CheckInTask {
             CLLocationCoordinate2D(latitude: 26.05678, longitude: 119.19920),
             CLLocationCoordinate2D(latitude: 26.05635, longitude: 119.20042),
             CLLocationCoordinate2D(latitude: 26.05490, longitude: 119.19951),
-        ]
+        ].map { CheckInCoordinate.schoolCoordinate(forGPS: $0) }
+        let center = CheckInCoordinate.schoolCoordinate(forGPS: exampleLocation.coordinate)
         let now = Date.now
         return Self(
             id: "example", title: "闽江学院返校打卡",
             start: dateFormatter.string(from: now.addingTimeInterval(-3_600)),
             end: dateFormatter.string(from: now.addingTimeInterval(10_800)),
             completedAt: "", completed: false, allowsCheckIn: true, requiresPhoto: requiresPhoto,
-            photoInstructions: "", areas: [.circle(center: exampleLocation.coordinate, radius: 105), .polygon(vertices)]
+            photoInstructions: "", areas: [.circle(center: center, radius: 105), .polygon(vertices)]
         )
     }
 }

@@ -14,11 +14,42 @@ struct CheckInTests {
             "xqfs": "2",
             "jtdz": #"[{"lat":26.0530,"lng":119.2021},{"lat":26.0542,"lng":119.2021},{"lat":26.0542,"lng":119.2033},{"lat":26.0530,"lng":119.2033}]"#
         ]))
+        let insidePoint = CheckInCoordinate.schoolCoordinate(forGPS: campus.coordinate)
+        let outsidePoint = CheckInCoordinate.schoolCoordinate(forGPS: outside.coordinate)
         for area in [circle, polygon] {
-            #expect(area.contains(campus))
-            #expect(!area.contains(outside))
+            #expect(area.containsSchoolCoordinate(insidePoint))
+            #expect(!area.containsSchoolCoordinate(outsidePoint))
+            #expect(!area.containsSchoolCoordinate(campus.coordinate))
         }
         #expect(CheckInArea(["xqfs": "1", "qdfw": "-20", "jtdz": ["lat": 26, "lng": 119]]) == nil)
+    }
+
+    @Test func mapUsesSchoolCoordinatesWithoutShiftingBoundaries() throws {
+        let circle = try #require(CheckInArea([
+            "xqfs": "1", "qdfw": "100", "jtdz": ["lat": 26.053557, "lng": 119.202691]
+        ]))
+        let polygon = try #require(CheckInArea([
+            "xqfs": "2",
+            "jtdz": [["lat": 26.0530, "lng": 119.2021], ["lat": 26.0542, "lng": 119.2021],
+                     ["lat": 26.0542, "lng": 119.2033]]
+        ]))
+        guard case let .circle(center, _) = circle, case let .polygon(vertices) = polygon else {
+            Issue.record("Expected a circle and a polygon.")
+            return
+        }
+        #expect(center.latitude == 26.053557)
+        #expect(center.longitude == 119.202691)
+        #expect(vertices.map(\.latitude) == [26.0530, 26.0542, 26.0542])
+        #expect(vertices.map(\.longitude) == [119.2021, 119.2021, 119.2033])
+    }
+
+    @Test func mapsGPSFixToSchoolCoordinateSpace() {
+        let campus = CheckInCoordinate.schoolCoordinate(forGPS: .init(latitude: 26.05663916, longitude: 119.19787570))
+        let london = CheckInCoordinate.schoolCoordinate(forGPS: .init(latitude: 51.5074, longitude: -0.1278))
+        #expect(abs(campus.latitude - 26.053557) < 1e-6)
+        #expect(abs(campus.longitude - 119.202691) < 1e-6)
+        #expect(london.latitude == 51.5074)
+        #expect(london.longitude == -0.1278)
     }
 
     @Test(arguments: [false, true])
@@ -29,6 +60,8 @@ struct CheckInTests {
         let task = try #require(try await client.checkInTask(credentials))
         #expect(task.requiresPhoto == requiresPhoto)
         #expect(task.areas.count == 1)
+        #expect(task.contains(CLLocation(latitude: 26.05672, longitude: 119.19794)))
+        #expect(!task.contains(CLLocation(latitude: 26.053557, longitude: 119.202691)))
         try await client.submitCheckIn(credentials, task: task, address: "闽江学院",
                                        photo: requiresPhoto ? Data("sample-photo".utf8) : nil)
         let writes = await transport.writes
@@ -64,7 +97,7 @@ private actor CheckInTransport: HTTPTransport {
             return reply(#"{"code":0,"data":{"kg":"true","pzkg":\#(requiresPhoto)}}"#)
         case "getPzddList.zf":
             #expect(url.query == "bizCode=fxdk&currentPage=1&showCount=99999")
-            return reply(#"{"code":0,"data":{"items":[{"xqfs":"1","qdfw":100,"jtdz":"{\"lat\":26.05,\"lng\":119.20}"}]}}"#)
+            return reply(#"{"code":0,"data":{"items":[{"xqfs":"1","qdfw":100,"jtdz":"{\"lat\":26.053557,\"lng\":119.202691}"}]}}"#)
         case "upload.zf":
             #expect(request.httpMethod == "POST")
             #expect(request.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)

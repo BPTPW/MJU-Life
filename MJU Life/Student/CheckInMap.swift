@@ -4,6 +4,7 @@ import SwiftUI
 struct CheckInMap: View {
     let areas: [CheckInArea]
     let location: CLLocation?
+    let isExample: Bool
     @State private var position: MapCameraPosition = .automatic
 
     var body: some View {
@@ -21,36 +22,30 @@ struct CheckInMap: View {
                 }
             }
             if let location {
-                Annotation("我的位置", coordinate: location.coordinate) {
-                    Circle()
-                        .fill(Color.cobalt)
-                        .frame(width: 17, height: 17)
-                        .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
-                        .background { Circle().fill(Color.cobalt.opacity(0.18)).padding(-6) }
-                        .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                if isExample {
+                    Annotation("我的位置", coordinate: CheckInCoordinate.schoolCoordinate(forGPS: location.coordinate)) {
+                        Circle()
+                            .fill(Color.cobalt)
+                            .frame(width: 17, height: 17)
+                            .overlay { Circle().strokeBorder(.white, lineWidth: 3) }
+                            .background { Circle().fill(Color.cobalt.opacity(0.18)).padding(-6) }
+                            .shadow(color: .black.opacity(0.25), radius: 3, y: 1)
+                    }
+                    .annotationTitles(.hidden)
+                } else {
+                    // MapKit places its system marker in the basemap's coordinate space.
+                    UserAnnotation()
                 }
-                .annotationTitles(.hidden)
             }
         }
         .mapStyle(.standard(elevation: .flat, pointsOfInterest: .excludingAll, showsTraffic: false))
         .onAppear { showArea() }
         .onChange(of: areas.count) { showArea() }
-        .overlay(alignment: .topLeading) {
-            Label("打卡范围", systemImage: "square.dashed")
-                .font(.caption.weight(.semibold))
-                .padding(.horizontal, 11).padding(.vertical, 8)
-                .background(.regularMaterial, in: Capsule())
-                .padding(12)
-                .allowsHitTesting(false)
-        }
         .overlay(alignment: .topTrailing) {
             VStack(spacing: 8) {
                 Button("查看打卡范围", systemImage: "map") { showArea() }
                 Button("查看我的位置", systemImage: "location.fill") {
-                    if let location {
-                        position = .region(MKCoordinateRegion(center: location.coordinate,
-                                                              latitudinalMeters: 600, longitudinalMeters: 600))
-                    }
+                    showLocation()
                 }
                 .disabled(location == nil)
             }
@@ -62,6 +57,13 @@ struct CheckInMap: View {
         }
         .clipShape(.rect(cornerRadius: 24))
         .accessibilityIdentifier("checkInMap")
+    }
+
+    private func showLocation() {
+        guard let location else { return }
+        let center = CheckInCoordinate.schoolCoordinate(forGPS: location.coordinate)
+        let region = MKCoordinateRegion(center: center, latitudinalMeters: 600, longitudinalMeters: 600)
+        position = isExample ? .region(region) : .userLocation(fallback: .region(region))
     }
 
     private func showArea() {
@@ -84,7 +86,8 @@ struct CheckInMap: View {
 
 #if DEBUG
 #Preview {
-    CheckInMap(areas: CheckInTask.example(requiresPhoto: false).areas, location: CheckInTask.exampleLocation)
+    CheckInMap(areas: CheckInTask.example(requiresPhoto: false).areas,
+               location: CheckInTask.exampleLocation, isExample: true)
         .frame(height: 390).padding()
 }
 #endif
