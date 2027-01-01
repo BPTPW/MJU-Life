@@ -26,6 +26,7 @@ actor AcademicClient {
     private let portal: Portal
     private let transport: any HTTPTransport
     private var authenticated = false
+    var submittingCheckIn = false
     private var pendingForm: CASForm?
 
     init(transport: any HTTPTransport = PrivateSession(), portal: Portal = .academic) {
@@ -142,7 +143,9 @@ actor AcademicClient {
     }
 
     func studentData(_ path: String, query: [(String, String)] = [],
-                     form: [(String, String)]? = nil, json: Data? = nil) async throws -> JSONMap {
+                     form: [(String, String)]? = nil, json: Data? = nil,
+                     multipart: (boundary: String, body: Data)? = nil,
+                     allowBusinessError: Bool = false) async throws -> JSONMap {
         guard portal == .student else { throw CampusError.unsafeAddress }
         let base = CampusHTTP.student
         guard let endpoint = URL(string: path, relativeTo: base)?.absoluteURL,
@@ -150,15 +153,16 @@ actor AcademicClient {
         else { throw CampusError.unsafeAddress }
         let url = query.isEmpty ? endpoint : CampusHTTP.url(endpoint, query: query)
         var request = CampusHTTP.request(url, body: form, ajax: true, referer: base)
-        if let json {
+        if let body = json ?? multipart?.body {
             request.httpMethod = "POST"
-            request.httpBody = json
-            request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = body
+            let contentType = multipart.map { "multipart/form-data; boundary=\($0.boundary)" } ?? "application/json"
+            request.setValue(contentType, forHTTPHeaderField: "Content-Type")
             request.setValue("https://xgxt.mju.edu.cn", forHTTPHeaderField: "Origin")
         }
         let root = try CampusHTTP.json(await fetch(request).body)
         if root.text("code") == "-3" { throw CampusError.expired }
-        guard root.text("code") == "0" else {
+        guard root.text("code") == "0" || allowBusinessError else {
             throw CampusError.malformed(root.text("msg").isEmpty ? "学工系统暂时无法完成此操作。" : root.text("msg"))
         }
         return root
