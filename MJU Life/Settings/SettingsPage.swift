@@ -73,12 +73,6 @@ struct SettingsPage: View {
                         if let error = academic.updates.failure {
                             Notice(text: error, symbol: "exclamationmark.triangle")
                         }
-                        if automatic {
-                            Text(academic.applications.hasActiveApplications
-                                 ? "申请进行中，每 20 分钟尝试更新学工消息和申请状态。教务和宿舍余电每小时尝试更新，后台执行时机由系统决定。"
-                                 : "每小时尝试更新教务、学工和宿舍余电。后台执行时机由系统决定。")
-                                .font(.footnote).foregroundStyle(Color.muted)
-                        }
                     }
                     if let message = academic.message {
                         Notice(text: message, symbol: "exclamationmark.triangle")

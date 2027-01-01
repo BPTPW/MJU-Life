@@ -4,16 +4,18 @@ import OSLog
 import UserNotifications
 
 nonisolated enum RefreshWork: String, CaseIterable {
-    case academic, student, power, laundry
+    case academic, student, applications, power, laundry
 
     func dueDate(lastAttempt: Date?, hasActiveApplications: Bool) -> Date {
-        let interval: TimeInterval = self == .student && hasActiveApplications ? 20 * 60 : 60 * 60
+        let interval: TimeInterval = (self == .student || self == .applications) && hasActiveApplications
+            ? 20 * 60 : 60 * 60
         return lastAttempt?.addingTimeInterval(interval) ?? .distantPast
     }
 
     func runsAutomatically(signedIn: Bool, boundPower: Bool, background: Bool) -> Bool {
         switch self {
         case .academic, .student: signedIn
+        case .applications: signedIn && !background
         case .power: boundPower
         case .laundry: !background
         }
@@ -168,12 +170,13 @@ final class RefreshCoordinator {
         let client = academic.student
         let room = life.power?.room
         async let timetable = work.contains(.academic) ? refreshSchedule(academic) : [:]
-        async let student = work.contains(.student) ? refreshStudent(academic, client) : [:]
+        async let student = refreshStudent(academic, client, work: work.intersection([.student, .applications]))
         async let electricity = work.contains(.power) ? refreshPower(life, room) : [:]
         async let laundry = work.contains(.laundry) ? refreshLaundry(life) : [:]
-        let outcomes = await [
-            RefreshWork.academic: timetable, .student: student, .power: electricity, .laundry: laundry,
+        var outcomes = await [
+            RefreshWork.academic: timetable, .power: electricity, .laundry: laundry,
         ]
+        for (item, results) in await student { outcomes[item] = results }
         guard user == academic.username, client === academic.student, !Task.isCancelled else {
             finish(id, source: source, results: [:], cancelled: true)
             return
@@ -232,20 +235,29 @@ final class RefreshCoordinator {
         finish(id, source: source, results: ["成绩": academic.lastGradeResult])
     }
 
-    private func refreshStudent(_ academic: AcademicStore, _ client: AcademicClient) async -> [String: RefreshOutcome] {
-        guard let owner = academic.username else { return ["学工消息": .signedOut, "申请状态": .signedOut] }
+    private func refreshStudent(
+        _ academic: AcademicStore, _ client: AcademicClient, work: Set<RefreshWork>
+    ) async -> [RefreshWork: [String: RefreshOutcome]] {
+        guard !work.isEmpty else { return [:] }
+        func results(_ outcome: RefreshOutcome) -> [RefreshWork: [String: RefreshOutcome]] {
+            Dictionary(uniqueKeysWithValues: work.map { item in
+                (item, [item == .student ? "学工消息" : "申请状态": outcome])
+            })
+        }
+        guard let owner = academic.username else { return results(.signedOut) }
         let credentials: Credentials
         do { credentials = try await academic.studentCredentials() }
-        catch { return ["学工消息": .failed, "申请状态": .failed] }
-        var results: [String: RefreshOutcome] = [:]
-        do {
-            let notices = try await client.studentNotices(credentials)
-            guard client === academic.student, !Task.isCancelled else { return [:] }
-            academic.inbox.receive(notices)
-            results["学工消息"] = .success
-        } catch { results["学工消息"] = .failed }
+        catch { return results(.failed) }
+        var outcomes = results(.success)
+        if work.contains(.student) {
+            do {
+                let notices = try await client.studentNotices(credentials)
+                guard client === academic.student, !Task.isCancelled else { return [:] }
+                academic.inbox.receive(notices)
+            } catch { outcomes[.student] = ["学工消息": .failed] }
+        }
 
-        results["申请状态"] = .success
+        guard work.contains(.applications) else { return outcomes }
         for service in [StudentService.leave, .vacation] {
             guard client === academic.student, !Task.isCancelled else { return [:] }
             let previous = academic.applications.list(service, owner: owner)
@@ -255,9 +267,9 @@ final class RefreshCoordinator {
                 if academic.applications.list(service, owner: owner) == previous {
                     academic.applications.replace(rows, for: service, owner: owner)
                 }
-            } catch { results["申请状态"] = .failed }
+            } catch { outcomes[.applications] = ["申请状态": .failed] }
         }
-        return results
+        return outcomes
     }
 
     private func refreshPower(_ life: LifeStore, _ room: DormRoom?) async -> [String: RefreshOutcome] {

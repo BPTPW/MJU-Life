@@ -117,6 +117,11 @@ struct CampusUpdatesTests {
                                             hasActiveApplications: true) == now.addingTimeInterval(40 * 60))
         #expect(RefreshWork.student.dueDate(lastAttempt: reopened.lastAttempt(.student),
                                             hasActiveApplications: false) == now.addingTimeInterval(80 * 60))
+        #expect(RefreshWork.applications.dueDate(lastAttempt: reopened.lastAttempt(.applications),
+                                                 hasActiveApplications: true) == studentCheck)
+        #expect(RefreshWork.student.runsAutomatically(signedIn: true, boundPower: true, background: true))
+        #expect(!RefreshWork.applications.runsAutomatically(signedIn: true, boundPower: true, background: true))
+        #expect(RefreshWork.applications.runsAutomatically(signedIn: true, boundPower: true, background: false))
         #expect(!RefreshWork.laundry.runsAutomatically(signedIn: true, boundPower: true, background: true))
         reopened.restore(owner: "other", persistent: true)
         #expect(reopened.lastAttempt(.student) == nil)
