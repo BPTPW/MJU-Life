@@ -20,20 +20,31 @@ struct ParcelAccounts: View {
                                 IconTile(name: "shippingbox.fill", swatch: platform.swatch)
                                 VStack(alignment: .leading, spacing: 4) {
                                     Text(platform.rawValue).font(.headline)
-                                    Text(platform.accountName + "账号").font(.footnote).foregroundStyle(Color.muted)
+                                    Text(platform.accountName + "账号")
+                                        .font(.footnote)
+                                        .foregroundStyle(Color.muted)
                                 }
                                 Spacer(minLength: 0)
                                 Text(store.accounts[platform]?.preview ?? "未绑定")
-                                    .font(.subheadline.monospacedDigit()).foregroundStyle(Color.muted)
-                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Color.muted)
+                                    .font(.subheadline.monospacedDigit())
+                                    .foregroundStyle(Color.muted)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(Color.muted)
                             }
-                            .padding(16).contentShape(.rect)
-                        }.buttonStyle(.plain)
+                            .padding(16)
+                            .contentShape(.rect)
+                        }
+                        .buttonStyle(.plain)
                         .accessibilityIdentifier("bind-" + platform.rawValue)
                     }
-                }.campusCard().disabled(saving)
+                }
+                .campusCard()
+                .disabled(saving)
                 Notice(text: "每个平台可绑定一个账号。轻点已绑定的账号可重新登录或解除绑定。")
-            }.padding(.horizontal, 18).padding(.vertical, 10)
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 10)
         }
         .sheet(item: $login) { platform in
             NavigationStack { ParcelLogin(platform: platform, store: store) }
@@ -59,5 +70,5 @@ struct ParcelAccounts: View {
 }
 
 #if DEBUG
-#Preview("账号绑定") { ParcelAccounts(store: .example()) }
+    #Preview("账号绑定") { ParcelAccounts(store: .example()) }
 #endif

@@ -38,7 +38,8 @@ actor KeychainStore {
             kSecValueData as String: data,
             // Only the accounts used by app refresh need access after the first unlock.
             kSecAttrAccessible as String: item == .identity || item == .xiaoyi
-                ? kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly : kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
+                ? kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly :
+                kSecAttrAccessibleWhenUnlockedThisDeviceOnly,
         ]
         var status = SecItemUpdate(lookup as CFDictionary, values as CFDictionary)
         if status == errSecItemNotFound {
@@ -79,7 +80,10 @@ nonisolated struct ProtectedFile<Value: Codable & Sendable>: Sendable {
         attributes.isExcludedFromBackup = true
         try directory.setResourceValues(attributes)
         let data = try JSONEncoder().encode(value)
-        try data.write(to: url, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        try data.write(
+            to: url,
+            options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication]
+        )
     }
 
     func remove() throws {

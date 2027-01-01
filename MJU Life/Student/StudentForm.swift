@@ -32,26 +32,31 @@ nonisolated struct StudentField: Identifiable, Sendable {
         let pattern = (raw["options"] as? JSONMap)?.text("valueFormat") ?? ""
         let standard =
             kind.contains("time")
-            ? (kind.contains("date") ? "yyyy-MM-dd HH:mm:ss" : "HH:mm:ss") : "yyyy-MM-dd"
+                ? (kind.contains("date") ? "yyyy-MM-dd HH:mm:ss" : "HH:mm:ss") : "yyyy-MM-dd"
         dateFormat = pattern.isEmpty ? standard : pattern
         hidden = raw.flag("hidden") == true || raw.text("showType") == "hidden"
         editable = raw.flag("editable") == true
         required =
             raw.flag("required") == true
-            || (raw["rules"] as? [JSONMap])?.contains { $0.flag("required") == true } == true
+                || (raw["rules"] as? [JSONMap])?.contains { $0.flag("required") == true } == true
         let options = Choice.options(raw, label: label)
         choices = options
         let rawValue =
-            (raw["defaultValue"] as? [String])?.joined(separator: kind.hasSuffix("range") ? "~" : ",")
-            ?? raw.text("defaultValue")
+            (raw["defaultValue"] as? [String])?
+                .joined(separator: kind.hasSuffix("range") ? "~" : ",")
+                ?? raw.text("defaultValue")
         let initial =
             kind == "cascaderlast" && !rawValue.isEmpty
-            ? options.lazy.compactMap { $0.path(to: rawValue) }.first?.joined(separator: ",") ?? rawValue
-            : rawValue
+                ? options.lazy
+                .compactMap { $0.path(to: rawValue) }
+                .first?
+                .joined(separator: ",") ?? rawValue
+                : rawValue
         value = initial
         let text = raw.text("defaultLabel", "displayValue")
         display = StudentNotice.plain(
-            text.isEmpty ? choices.first { $0.id == initial }?.label ?? initial : text)
+            text.isEmpty ? choices.first { $0.id == initial }?.label ?? initial : text
+        )
     }
 }
 
@@ -66,7 +71,8 @@ nonisolated struct StudentForm: Sendable {
         self.service = service
         let groups = data["groupFields"] as? [JSONMap] ?? []
         var seen = Set<String>()
-        fields = groups.flatMap { $0["fields"] as? [JSONMap] ?? [] }.map(StudentField.init)
+        fields = groups.flatMap { $0["fields"] as? [JSONMap] ?? [] }
+            .map(StudentField.init)
             .filter { !$0.id.isEmpty && seen.insert($0.id).inserted }
         guard !fields.isEmpty else { throw CampusError.malformed("申请表暂未开放或缺少字段。") }
         let url = data.text("saveUrl").replacingOccurrences(of: "{bizCode}", with: service.rawValue)
@@ -76,15 +82,17 @@ nonisolated struct StudentForm: Sendable {
         let allowedPaths = ["/" + submitPath, submitPath, "/zftal-xgxt-web/" + submitPath]
         supported =
             allowedPaths.contains(parts.first ?? "")
-            && (parts.count == 1 || (parts.count == 2 && (sendJSON || parts.last == "urlencoded")))
-            && fields.contains(where: \.editable)
-            && !fields.contains {
-                $0.editable && !$0.hidden && !$0.optionalUpload && !$0.departureOnly
-                    && (["upload", "signature", "table", "custom", "expression"]
-                        .contains($0.kind)
-                        || $0.missingOptions && $0.required
-                        || $0.id.hasPrefix("arr:"))
-            }
+                &&
+                (parts
+                    .count == 1 || (parts.count == 2 && (sendJSON || parts.last == "urlencoded")))
+                && fields.contains(where: \.editable)
+                && !fields.contains {
+                    $0.editable && !$0.hidden && !$0.optionalUpload && !$0.departureOnly
+                        && (["upload", "signature", "table", "custom", "expression"]
+                            .contains($0.kind)
+                            || $0.missingOptions && $0.required
+                            || $0.id.hasPrefix("arr:"))
+                }
     }
 
     private func leaving(_ values: [String: String]) -> Bool {
@@ -114,12 +122,14 @@ nonisolated struct StudentForm: Sendable {
     }
 
     func payload(_ values: [String: String]) throws -> [String: String] {
-        guard !requiresSchoolForm(values) else { throw CampusError.malformed("此表单包含学校专用控件，请使用学校表单。") }
+        guard !requiresSchoolForm(values)
+        else { throw CampusError.malformed("此表单包含学校专用控件，请使用学校表单。") }
         if leaving(values), let start = fields.first(where: { $0.label == "离校时间" }),
-            let end = fields.first(where: { $0.label == "预计返校日期" }),
-            let departure = start.dateFormatter.date(from: values[start.id] ?? start.value),
-            let arrival = end.dateFormatter.date(from: values[end.id] ?? end.value),
-            CampusCalendar.calendar.compare(arrival, to: departure, toGranularity: .day) == .orderedAscending
+           let end = fields.first(where: { $0.label == "预计返校日期" }),
+           let departure = start.dateFormatter.date(from: values[start.id] ?? start.value),
+           let arrival = end.dateFormatter.date(from: values[end.id] ?? end.value),
+           CampusCalendar.calendar
+           .compare(arrival, to: departure, toGranularity: .day) == .orderedAscending
         {
             throw CampusError.malformed("预计返校日期不能早于离校日期。")
         }

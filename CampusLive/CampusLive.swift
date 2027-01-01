@@ -23,7 +23,8 @@ struct CampusLive: Widget {
                         .padding(.leading, 6)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    LiveClock(state: state, expired: expired).font(.headline.monospacedDigit())
+                    LiveClock(state: state, expired: expired)
+                        .font(.headline.monospacedDigit())
                         .padding(.trailing, 6)
                 }
                 DynamicIslandExpandedRegion(.bottom) {

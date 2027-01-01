@@ -52,14 +52,17 @@ nonisolated struct StudentNotice: Sendable {
         guard !id.isEmpty else { throw CampusError.malformed("学工系统返回的消息缺少编号。") }
         let detail = row["relationData"] as? JSONMap ?? [:]
         title = row.text("content").isEmpty ? detail.text("XWBT") : row.text("content")
-        text = Self.plain(detail.text("FBNR").isEmpty ? row.text("detail", "message") : detail.text("FBNR"))
+        text = Self
+            .plain(detail.text("FBNR").isEmpty ? row.text("detail", "message") : detail
+                .text("FBNR"))
         date = Self.date(row.text("createTime")) ?? .distantPast
         unread = row.text("status") != "1"
     }
 
     static func date(_ value: String) -> Date? {
         if let timestamp = Double(value), timestamp > 1_000_000_000 {
-            return Date(timeIntervalSince1970: timestamp > 9_999_999_999 ? timestamp / 1000 : timestamp)
+            return Date(timeIntervalSince1970: timestamp > 9_999_999_999 ? timestamp / 1000 :
+                timestamp)
         }
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -85,9 +88,13 @@ extension AcademicClient {
         post: Bool = false
     ) async throws -> [JSONMap] {
         var result: [JSONMap] = []
-        for index in 1...100 {
+        for index in 1 ... 100 {
             let values = fields + [("showCount", "50"), ("currentPage", String(index))]
-            let root = try await studentData(path, query: post ? [] : values, form: post ? values : nil)
+            let root = try await studentData(
+                path,
+                query: post ? [] : values,
+                form: post ? values : nil
+            )
             guard let data = root["data"] as? JSONMap, let rows = data["rows"] as? [JSONMap] else {
                 throw CampusError.malformed("学工系统没有返回有效列表。")
             }
@@ -120,8 +127,10 @@ extension AcademicClient {
         try await withSession(credentials) { client in
             let active = try await client.studentPages(
                 "bizFlow/applylist.zf",
-                fields: [("bizCodes", service.rawValue), ("flowStatus", "underway,back,wait,cg")], post: true
-            ).map(StudentApplication.init)
+                fields: [("bizCodes", service.rawValue), ("flowStatus", "underway,back,wait,cg")],
+                post: true
+            )
+            .map(StudentApplication.init)
             let openIDs = Set(active.map(\.id))
             let finished: [StudentApplication]
             if let previous, !previous.contains(where: { $0.open && !openIDs.contains($0.id) }) {
@@ -129,16 +138,25 @@ extension AcademicClient {
             } else {
                 finished = try await client.studentPages(
                     "bizFlow/applylist.zf",
-                    fields: [("bizCodes", service.rawValue), ("flowStatus", "finish,end,partFinish")], post: true
-                ).map(StudentApplication.init)
+                    fields: [
+                        ("bizCodes", service.rawValue),
+                        ("flowStatus", "finish,end,partFinish"),
+                    ], post: true
+                )
+                .map(StudentApplication.init)
             }
             var seen = Set<String>()
-            return (active + finished).filter { seen.insert($0.id).inserted }
+            return (active + finished)
+                .filter { seen.insert($0.id).inserted }
                 .sorted { ($0.created, $0.id) > ($1.created, $1.id) }
         }
     }
 
-    func applicationForm(_ credentials: Credentials, service: StudentService, row: StudentApplication? = nil)
+    func applicationForm(
+        _ credentials: Credentials,
+        service: StudentService,
+        row: StudentApplication? = nil
+    )
         async throws -> StudentForm
     {
         try await withSession(credentials) { client in
@@ -146,17 +164,19 @@ extension AcademicClient {
             let definition = try await client.studentData("bizDef/get/\(biz).zf")
             let formCode =
                 row?.form.isEmpty == false
-                ? row!.form : (definition["data"] as? JSONMap)?.text("formCode") ?? ""
+                    ? row!.form : (definition["data"] as? JSONMap)?.text("formCode") ?? ""
             guard formCode.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) != nil else {
                 throw CampusError.malformed("学工系统没有返回申请表编号。")
             }
             let dataID =
                 row.map { "flow|\(biz)|\($0.instance)|\($0.id)" }
-                ?? (service == .vacation ? "xsxx|&lxqxdj" : "xsxx")
+                    ?? (service == .vacation ? "xsxx|&lxqxdj" : "xsxx")
             let scene = row == nil ? "default" : "xssqck"
             let root = try await client.studentData(
-                "dynamic/form/group/\(formCode)/\(scene).zf", query: [("dataId", dataID)])
-            guard let data = root["data"] as? JSONMap else { throw CampusError.malformed("未找到申请表。") }
+                "dynamic/form/group/\(formCode)/\(scene).zf", query: [("dataId", dataID)]
+            )
+            guard let data = root["data"] as? JSONMap
+            else { throw CampusError.malformed("未找到申请表。") }
             return try StudentForm(data, service: service)
         }
     }
@@ -164,14 +184,16 @@ extension AcademicClient {
     func submitApplication(_ credentials: Credentials, form: StudentForm, values: [String: String])
         async throws
     {
-        // Authenticate before the write. An ambiguous response must never automatically replay a submission.
+        // Authenticate before the write. An ambiguous response must never automatically replay a
+        // submission.
         _ = try await withSession(credentials) {
             try await $0.studentData("teacher/xtgl/login/getCurrentUser.zf").text("code")
         }
         let payload = try form.payload(values)
         _ = try await studentData(
             form.submitPath, form: form.sendJSON ? nil : payload.map { ($0.key, $0.value) },
-            json: form.sendJSON ? JSONEncoder().encode(payload) : nil)
+            json: form.sendJSON ? JSONEncoder().encode(payload) : nil
+        )
     }
 
     func cancelLeaveApplication(_ credentials: Credentials, id: String) async throws {
@@ -182,13 +204,17 @@ extension AcademicClient {
                 fields: [("bizCodes", bizCode), ("flowStatus", "underway")], post: true
             )
             guard let row = rows.first(where: {
-                $0.text("ID", "id") == id && ["underway", "进行中"].contains($0.text("FLOW_STATUS", "flowStatus"))
+                $0.text("ID", "id") == id && ["underway", "进行中"]
+                    .contains($0.text("FLOW_STATUS", "flowStatus"))
             }) else {
                 throw CampusError.malformed("这份请假申请已不在进行中，请返回列表查看最新状态。")
             }
             let instanceID = row.text("INSTANCE_ID", "instanceId", "instance_id")
             let taskID = row.text("TASKID", "taskId")
-            guard !instanceID.isEmpty, taskID.range(of: "^[A-Za-z0-9_-]+$", options: .regularExpression) != nil
+            guard !instanceID.isEmpty, taskID.range(
+                of: "^[A-Za-z0-9_-]+$",
+                options: .regularExpression
+            ) != nil
             else {
                 throw CampusError.malformed("学工系统未返回完整的办理信息，暂时无法取消申请。")
             }
@@ -197,6 +223,7 @@ extension AcademicClient {
         // Keep the write outside session retries.
         _ = try await studentData(
             "bizFlow/fallbackBySelf/\(taskID).zf",
-            form: [("instanceId", instanceID), ("bizCode", bizCode)])
+            form: [("instanceId", instanceID), ("bizCode", bizCode)]
+        )
     }
 }

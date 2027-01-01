@@ -33,18 +33,18 @@ final class CheckInLocation: NSObject, @preconcurrency CLLocationManagerDelegate
         return latest
     }
 
-    func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+    func locationManagerDidChangeAuthorization(_: CLLocationManager) {
         if tracking { updateAuthorization() }
     }
 
-    func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+    func locationManager(_: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
         guard tracking, let location = locations.last,
               CLLocationCoordinate2DIsValid(location.coordinate) else { return }
         latest = location
         issue = location.horizontalAccuracy > 100 ? "定位精度不足，请移到开阔处。" : nil
     }
 
-    func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
+    func locationManager(_: CLLocationManager, didFailWithError error: Error) {
         guard tracking else { return }
         if (error as? CLError)?.code == .denied { updateAuthorization() }
         else { issue = "暂时无法定位，请移到开阔处或重试。" }

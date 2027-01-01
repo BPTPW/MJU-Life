@@ -29,13 +29,21 @@ struct LifePage: View {
                         }
                         Divider().padding(.leading, 74)
                         ServiceRow(title: "小依洗衣机", description: "账户余额、洗衣记录与剩余时间",
-                                   symbol: "washer.fill", color: .blue) { navigation.destination = .xiaoyi }
+                                   symbol: "washer.fill", color: .blue)
+                        {
+                            navigation.destination = .xiaoyi
+                        }
                         Divider().padding(.leading, 74)
                         ServiceRow(title: "亚都直饮水", description: "钱包余额与最近流水",
-                                   symbol: "drop.fill", color: .blue) { navigation.destination = .water }
+                                   symbol: "drop.fill", color: .blue)
+                        {
+                            navigation.destination = .water
+                        }
                         Divider().padding(.leading, 74)
                         ServiceRow(title: "快递取件", description: "取件码、身份码与账号绑定",
-                                   symbol: "shippingbox.fill", color: .purple) { showParcels = true }
+                                   symbol: "shippingbox.fill", color: .purple)
+                        { showParcels = true
+                        }
                     }.campusCard()
                     ForEach(life.runs.filter { $0.interval.end > navigation.now }) { run in
                         Button { navigation.destination = .run(run) } label: {
@@ -66,9 +74,10 @@ struct LifePage: View {
         .toolbar(.hidden, for: .navigationBar)
         .navigationDestination(isPresented: $showParcels) {
             #if DEBUG
-            ParcelPage(store: academic.isExample ? .example() : ParcelStore(ephemeral: life.ephemeral))
+                ParcelPage(store: academic
+                    .isExample ? .example() : ParcelStore(ephemeral: life.ephemeral))
             #else
-            ParcelPage(store: ParcelStore())
+                ParcelPage(store: ParcelStore())
             #endif
         }
         .refreshable {

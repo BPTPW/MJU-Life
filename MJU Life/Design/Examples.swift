@@ -94,39 +94,54 @@
 
         static let applications = [
             try! StudentApplication(["ID": "sample", "FLOW_STATUS": "underway",
-                                    "CREATE_TIME": "2026-09-07 09:00", "ACTNAME": "辅导员审核"]),
+                                     "CREATE_TIME": "2026-09-07 09:00", "ACTNAME": "辅导员审核"]),
             try! StudentApplication(["ID": "sample2", "FLOW_STATUS": "finish",
-                                    "CREATE_TIME": "2026-06-11 15:00", "ENDTIME": "2026-06-11 17:15"])
+                                     "CREATE_TIME": "2026-06-11 15:00",
+                                     "ENDTIME": "2026-06-11 17:15"]),
         ]
 
         static func application(_ service: StudentService, detail: Bool) -> StudentForm {
             let fields: [JSONMap] = service == .vacation ? [
                 ["fieldCode": "leave", "fieldName": "是否离校", "editType": "radio",
                  "editable": true, "required": true, "defaultValue": "1"],
-                ["fieldCode": "purpose", "fieldName": "离校目的地", "editType": "radio", "required": true],
+                [
+                    "fieldCode": "purpose",
+                    "fieldName": "离校目的地",
+                    "editType": "radio",
+                    "required": true,
+                ],
                 ["fieldCode": "depart", "fieldName": "离校时间", "editType": "date", "required": true],
                 ["fieldCode": "area", "fieldName": "离校去向", "editType": "cascader", "required": true,
                  "options": [["value": "a", "label": "福建省", "children": [
-                    ["value": "b", "label": "福州市", "children": [["value": "c", "label": "闽侯县"]]]
+                     ["value": "b", "label": "福州市", "children": [["value": "c", "label": "闽侯县"]]],
                  ]]]],
                 ["fieldCode": "address", "fieldName": "详细地址", "required": true],
                 ["fieldCode": "vehicle", "fieldName": "离校交通工具", "editType": "select",
                  "options": [["value": "1", "label": "火车"], ["value": "2", "label": "汽车"]]],
                 ["fieldCode": "number", "fieldName": "离校车次/航班"],
-                ["fieldCode": "guardian", "fieldName": "是否与监护人联系", "editType": "radio", "required": true],
+                [
+                    "fieldCode": "guardian",
+                    "fieldName": "是否与监护人联系",
+                    "editType": "radio",
+                    "required": true,
+                ],
                 ["fieldCode": "back", "fieldName": "预计返校日期", "editType": "date", "required": true],
                 ["fieldCode": "name", "fieldName": "紧急联系人姓名", "editable": true, "required": true],
                 ["fieldCode": "phone", "fieldName": "紧急联系人联系方式", "editable": true, "required": true]
             ] : [
                 ["fieldCode": "type", "fieldName": "请假类型",
                  "editable": true, "editType": "select", "defaultValue": detail ? "a" : "",
-                 "options": [["value":"a","label":"事假"],
-                             ["value":"b","label":"病假"]]],
-                ["fieldCode": "start|end", "fieldName": "起止时间", "editType":"datetimerange",
-                 "editable":true, "required":true, "defaultValue": detail ? "2026-09-08 08:00~2026-09-08 17:00" : ""],
-                ["fieldCode": "reason", "fieldName": "备注", "editable": true]
+                 "options": [["value": "a", "label": "事假"],
+                             ["value": "b", "label": "病假"]]],
+                ["fieldCode": "start|end", "fieldName": "起止时间", "editType": "datetimerange",
+                 "editable": true, "required": true,
+                 "defaultValue": detail ? "2026-09-08 08:00~2026-09-08 17:00" : ""],
+                ["fieldCode": "reason", "fieldName": "备注", "editable": true],
             ]
-            return try! StudentForm(["groupFields":[["fields":fields]],"saveUrl":"/bizFlow/apply/{bizCode}.zf"], service: service)
+            return try! StudentForm(
+                ["groupFields": [["fields": fields]], "saveUrl": "/bizFlow/apply/{bizCode}.zf"],
+                service: service
+            )
         }
 
         static let run = LaundryRun(kind: .washer, label: "一区 2A · 二层",

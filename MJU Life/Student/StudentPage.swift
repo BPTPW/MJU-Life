@@ -17,17 +17,25 @@ struct StudentPage: View {
                     }
                     Divider().padding(.leading, 74)
                     ServiceRow(
-                        title: "假期去向登记", description: "登记留校或离校去向", symbol: "suitcase.fill", color: .mint
+                        title: "假期去向登记", description: "登记留校或离校去向", symbol: "suitcase.fill",
+                        color: .mint
                     ) {
                         selection = .vacation
                     }
                     Divider().padding(.leading, 74)
-                    ServiceRow(title: "返校打卡", description: "查看任务与打卡范围", symbol: "location.fill", color: .slate) {
+                    ServiceRow(
+                        title: "返校打卡",
+                        description: "查看任务与打卡范围",
+                        symbol: "location.fill",
+                        color: .slate
+                    ) {
                         selection = .checkIn
                     }
                 }.campusCard()
                 if !academic.isSignedIn { LoginInvitation() }
-            }.padding(.horizontal, 19).padding(.top, 15)
+            }
+            .padding(.horizontal, 19)
+            .padding(.top, 15)
         }
         .background(Color.canvas)
         .toolbar(.hidden, for: .navigationBar)
@@ -52,6 +60,7 @@ struct ApplicationList: View {
         #endif
         return academic.applications.list(service, owner: academic.username)
     }
+
     @State private var selection: StudentApplication?
     @State private var creating = false
     @State private var loading = false
@@ -65,14 +74,16 @@ struct ApplicationList: View {
                 if !academic.isSignedIn {
                     LoginInvitation()
                 } else {
-                    if academic.isExample { Text("示例数据").font(.caption).foregroundStyle(Color.muted) }
+                    if academic
+                        .isExample { Text("示例数据").font(.caption).foregroundStyle(Color.muted) }
                     if let issue { Notice(text: issue, symbol: "exclamationmark.triangle") }
                     if academic.applications.saveFailed {
                         Notice(text: "申请列表未能保存到本机。", symbol: "exclamationmark.triangle")
                     }
                     if snapshot?.isEmpty == true && issue == nil {
                         ContentUnavailableView(
-                            "暂无申请", systemImage: "doc.text", description: Text("轻点右下角的加号创建申请"))
+                            "暂无申请", systemImage: "doc.text", description: Text("轻点右下角的加号创建申请")
+                        )
                     }
                     ForEach(snapshot ?? []) { row in
                         Button {
@@ -82,11 +93,13 @@ struct ApplicationList: View {
                         }
                         .buttonStyle(.plain)
                         .accessibilityIdentifier("application-" + row.id)
-                        .transition(reduceMotion ? .identity : .opacity.combined(with: .scale(scale: 0.97)))
-
+                        .transition(reduceMotion ? .identity : .opacity
+                            .combined(with: .scale(scale: 0.97)))
                     }
                 }
-            }.padding(19).padding(.bottom, 76)
+            }
+            .padding(19)
+            .padding(.bottom, 76)
         }
         .background(Color.canvas)
         .navigationTitle(service.title)
@@ -105,8 +118,11 @@ struct ApplicationList: View {
                 } label: {
                     Image(systemName: "plus").font(.title2.bold()).frame(width: 46, height: 52)
                 }
-                .buttonStyle(.glassProminent).buttonBorderShape(.circle).tint(.brand)
-                .padding(20).accessibilityLabel("新建申请")
+                .buttonStyle(.glassProminent)
+                .buttonBorderShape(.circle)
+                .tint(.brand)
+                .padding(20)
+                .accessibilityLabel("新建申请")
             }
         }
         .campusFeedback(.selection, trigger: creating)
@@ -118,7 +134,8 @@ struct ApplicationList: View {
                     await reload(afterCancellation: true)
                 }
             }
-                .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+            .presentationDetents([.medium, .large])
+            .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $creating, onDismiss: { Task { await reload() } }) {
             NavigationStack { ApplicationSheet(service: service, row: nil) }
@@ -152,7 +169,8 @@ struct ApplicationList: View {
             let other: StudentService = service == .leave ? .vacation : .leave
             if !list.contains(where: \.active) {
                 // A failed check must not cancel a previous high-frequency window.
-                guard let remaining = try? await client.applications(credentials, service: other) else { return }
+                guard let remaining = try? await client.applications(credentials, service: other)
+                else { return }
                 guard client === academic.student else { return }
                 try Task.checkCancellation()
                 academic.applications.replace(remaining, for: other, owner: credentials.username)
@@ -182,8 +200,15 @@ struct ApplicationCard: View {
             HStack {
                 Text(service.title + "申请").font(.headline)
                 Spacer()
-                Text(row.statusTitle).font(.caption.bold()).padding(.horizontal, 11).padding(.vertical, 6)
-                    .foregroundStyle(swatch.ink).background(swatch.fill, in: Capsule())
+                Text(row.statusTitle)
+                    .font(.caption.bold())
+                    .padding(.horizontal, 11)
+                    .padding(
+                        .vertical,
+                        6
+                    )
+                    .foregroundStyle(swatch.ink)
+                    .background(swatch.fill, in: Capsule())
             }
             Text("申请时间　" + row.created).monospacedDigit()
             if !row.ended.isEmpty {
@@ -192,7 +217,10 @@ struct ApplicationCard: View {
                 Text("当前环节　" + row.stage)
             }
         }
-        .font(.subheadline).foregroundStyle(Color.ink).padding(18).campusCard()
+        .font(.subheadline)
+        .foregroundStyle(Color.ink)
+        .padding(18)
+        .campusCard()
     }
 }
 

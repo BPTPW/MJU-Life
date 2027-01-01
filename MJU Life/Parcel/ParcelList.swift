@@ -40,7 +40,10 @@ struct ParcelList: View {
                     if store.refreshing { ProgressView("正在查询待取包裹…").font(.footnote) }
                     ForEach(ParcelPlatform.allCases) { platform in
                         if let error = store.problems[platform] {
-                            Notice(text: "\(platform.rawValue) · \(error)", symbol: "exclamationmark.triangle")
+                            Notice(
+                                text: "\(platform.rawValue) · \(error)",
+                                symbol: "exclamationmark.triangle"
+                            )
                         }
                     }
                     if store.parcels.isEmpty && !store.refreshing && !store.needsRefresh {
@@ -86,18 +89,23 @@ struct ParcelCard: View {
                 if !item.arrived.isEmpty {
                     Text(item.arrived).font(.caption).foregroundStyle(Color.muted)
                 }
-                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(Color.muted)
+                Image(systemName: "chevron.right")
+                    .font(.caption.bold())
+                    .foregroundStyle(Color.muted)
             }
             Text(item.code.isEmpty ? "暂无取件码" : item.code)
                 .font(.system(size: item.code.isEmpty ? 24 : 36, weight: .bold, design: .rounded))
-                .monospacedDigit().lineLimit(1).minimumScaleFactor(0.55)
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.55)
                 .privacySensitive()
             Label(item.stationLabel, systemImage: "mappin.and.ellipse")
                 .font(.subheadline)
                 .foregroundStyle(Color.muted)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 18).padding(.vertical, 16)
+        .padding(.horizontal, 18)
+        .padding(.vertical, 16)
         .campusCard(item.platform.swatch.fill)
         .contentShape(.rect)
     }
@@ -114,10 +122,14 @@ struct ParcelDetail: View {
                 if !item.code.isEmpty {
                     VStack(spacing: 5) {
                         Text("取件码").font(.subheadline)
-                        Text(item.code).font(.system(size: 42, weight: .bold, design: .rounded))
-                            .lineLimit(1).minimumScaleFactor(0.5).textSelection(.enabled)
+                        Text(item.code)
+                            .font(.system(size: 42, weight: .bold, design: .rounded))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.5)
+                            .textSelection(.enabled)
                     }
-                    .frame(maxWidth: .infinity).padding(16)
+                    .frame(maxWidth: .infinity)
+                    .padding(16)
                     .foregroundStyle(item.platform.swatch.ink)
                     .campusCard(item.platform.swatch.fill)
                 }
@@ -131,21 +143,28 @@ struct ParcelDetail: View {
                     row("来源", item.platform.rawValue)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(18).campusCard()
+                .padding(18)
+                .campusCard()
                 if let photo {
-                    Image(uiImage: photo).resizable().scaledToFit()
-                        .clipShape(.rect(cornerRadius: 18)).accessibilityLabel("包裹图片")
+                    Image(uiImage: photo)
+                        .resizable()
+                        .scaledToFit()
+                        .clipShape(.rect(cornerRadius: 18))
+                        .accessibilityLabel("包裹图片")
                 }
             }
-            .padding(18).privacySensitive()
+            .padding(18)
+            .privacySensitive()
         }
         .scrollDismissesKeyboard(.immediately)
         .background(Color.canvas)
         .foregroundStyle(Color.ink)
-        .navigationTitle("取件详情").navigationBarTitleDisplayMode(.inline)
+        .navigationTitle("取件详情")
+        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-                Button("关闭", systemImage: "xmark") { dismiss() }.accessibilityIdentifier("closeParcelDetail")
+                Button("关闭", systemImage: "xmark") { dismiss() }
+                    .accessibilityIdentifier("closeParcelDetail")
             }
         }
         .task(id: item.image) { await loadPhoto() }
@@ -176,7 +195,7 @@ struct ParcelDetail: View {
 }
 
 #if DEBUG
-#Preview("待取包裹") { ParcelList(store: .example()) {} }
-#Preview("包裹卡片") { ParcelCard(item: ParcelStore.example().parcels[0]).padding() }
-#Preview("取件详情") { NavigationStack { ParcelDetail(item: ParcelStore.example().parcels[0]) } }
+    #Preview("待取包裹") { ParcelList(store: .example()) {} }
+    #Preview("包裹卡片") { ParcelCard(item: ParcelStore.example().parcels[0]).padding() }
+    #Preview("取件详情") { NavigationStack { ParcelDetail(item: ParcelStore.example().parcels[0]) } }
 #endif

@@ -57,16 +57,22 @@ struct CheckInPage: View {
                 if !academic.isSignedIn {
                     LoginInvitation()
                 } else {
-                    CheckInMap(areas: task?.areas ?? [], location: visibleLocation, isExample: academic.isExample)
-                        .containerRelativeFrame(.vertical) { height, _ in max(235, height * 0.63) }
+                    CheckInMap(
+                        areas: task?.areas ?? [],
+                        location: visibleLocation,
+                        isExample: academic.isExample
+                    )
+                    .containerRelativeFrame(.vertical) { height, _ in max(235, height * 0.63) }
                     if !loaded || loading {
                         CheckInDetailsPlaceholder()
                     } else if let task {
                         CheckInDetails(task: task, status: status, isExample: academic.isExample)
-                        if let issue { Notice(text: issue, symbol: "exclamationmark.triangle.fill") }
+                        if let issue { Notice(text: issue, symbol: "exclamationmark.triangle.fill")
+                        }
                         if status.isLocating {
                             Button(location.needsSettings ? "打开系统设置" : "重新定位",
-                                   systemImage: location.needsSettings ? "gearshape" : "location") {
+                                   systemImage: location.needsSettings ? "gearshape" : "location")
+                            {
                                 if location.needsSettings { openSettings() }
                                 else { location.start() }
                             }
@@ -81,7 +87,8 @@ struct CheckInPage: View {
                     }
                 }
             }
-            .padding(.horizontal, 19).padding(.vertical, 12)
+            .padding(.horizontal, 19)
+            .padding(.vertical, 12)
         }
         .scrollBounceBehavior(.always, axes: .vertical)
         .refreshable { await refresh()?.value }
@@ -101,7 +108,8 @@ struct CheckInPage: View {
                             Label(
                                 buttonTitle(for: task),
                                 systemImage: needsReload ? "arrow.clockwise" :
-                                    (status.isCompleted ? "checkmark.circle.fill" : task.requiresPhoto ? "camera.fill" : "location.fill")
+                                    (status.isCompleted ? "checkmark.circle.fill" : task
+                                        .requiresPhoto ? "camera.fill" : "location.fill")
                             )
                         }
                     }
@@ -113,7 +121,8 @@ struct CheckInPage: View {
                 .tint(.cobalt)
                 .disabled(loading || submitting || (!needsReload && status != .ready))
                 .accessibilityIdentifier("checkInAction")
-                .padding(.horizontal, 19).padding(.vertical, 10)
+                .padding(.horizontal, 19)
+                .padding(.vertical, 10)
             } else if academic.isSignedIn && (!loaded || loading) {
                 Color.clear.frame(height: 64).allowsHitTesting(false).accessibilityHidden(true)
             }
@@ -164,7 +173,8 @@ struct CheckInPage: View {
 
     private func updateLocationTracking() {
         if !academic.isExample, let task, task.allowsCheckIn, !task.completed, !task.areas.isEmpty,
-           completion == nil {
+           completion == nil
+        {
             location.start()
         } else {
             location.stop()
@@ -269,7 +279,8 @@ struct CheckInPage: View {
         #endif
         let date = Date.now
         guard task.isWithinWindow(at: date), let fix = location.current(at: date),
-              task.contains(fix) else {
+              task.contains(fix)
+        else {
             now = date
             issue = "当前位置或打卡时段已变化，请检查后重试。"
             return
@@ -286,13 +297,19 @@ struct CheckInPage: View {
                 let date = Date.now
                 guard task.isWithinWindow(at: date), let current = location.current(at: date),
                       current.distance(from: fix) <= 50,
-                      task.contains(current) else {
+                      task.contains(current)
+                else {
                     now = date
                     issue = "定位已变化，请重新打卡。"
                     return
                 }
                 needsReload = true
-                try await client.submitCheckIn(credentials, task: task, address: address, photo: photo)
+                try await client.submitCheckIn(
+                    credentials,
+                    task: task,
+                    address: address,
+                    photo: photo
+                )
                 needsReload = false
                 complete()
             } catch {
@@ -316,5 +333,5 @@ struct CheckInPage: View {
 }
 
 #if DEBUG
-#Preview { NavigationStack { CheckInPage() }.exampleEnvironment() }
+    #Preview { NavigationStack { CheckInPage() }.exampleEnvironment() }
 #endif

@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum CheckInStatus: Equatable {
-    case ready, outside, locating(String?), completed(String), unavailable, outsideHours, missingAreas, needsReload
+    case ready, outside, locating(String?), completed(String), unavailable, outsideHours,
+         missingAreas, needsReload
 
     var isLocating: Bool {
         if case .locating = self { return true }
@@ -93,7 +94,8 @@ struct CheckInDetails: View {
             HStack(spacing: 10) {
                 IconTile(name: status.symbol, swatch: status.swatch, size: 37)
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(status.title).font(.subheadline.weight(.semibold))
+                    Text(status.title)
+                        .font(.subheadline.weight(.semibold))
                         .foregroundStyle(Color.ink)
                         .accessibilityIdentifier("checkInStatus")
                     if let detail = status.detail {
@@ -109,9 +111,10 @@ struct CheckInDetails: View {
 }
 
 #if DEBUG
-#Preview {
-    CheckInDetails(task: .example(requiresPhoto: true), status: .ready, isExample: true).padding()
-}
+    #Preview {
+        CheckInDetails(task: .example(requiresPhoto: true), status: .ready, isExample: true)
+            .padding()
+    }
 #endif
 
 struct CheckInDetailsPlaceholder: View {
@@ -123,7 +126,8 @@ struct CheckInDetailsPlaceholder: View {
                 if !reduceMotion {
                     TimelineView(.animation(minimumInterval: 1 / 30)) { context in
                         GeometryReader { geometry in
-                            let phase = context.date.timeIntervalSinceReferenceDate
+                            let phase = context.date
+                                .timeIntervalSinceReferenceDate
                                 .truncatingRemainder(dividingBy: 1.45) / 1.45
                             let width = geometry.size.width
                             LinearGradient(colors: [.clear, .paper.opacity(0.82), .clear],

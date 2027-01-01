@@ -17,12 +17,13 @@ struct MorningGreeting {
             return
         }
         let classes = schedule.classes(
-            week: schedule.term.week(of: date), weekday: CampusCalendar.weekday(date))
+            week: schedule.term.week(of: date), weekday: CampusCalendar.weekday(date)
+        )
         var occupied = Set<Int>()
         for course in classes {
             guard let slot = course.slot, slot.first > 0, slot.first <= slot.last,
                   slot.last <= schedule.periods.count else { continue }
-            occupied.formUnion(slot.first...slot.last)
+            occupied.formUnion(slot.first ... slot.last)
         }
         periods = occupied.count
         exams = schedule.exams.count { exam in
@@ -41,11 +42,12 @@ struct MorningGreeting {
     }
 
     // Each weekday occurs exactly once in the next seven mornings.
-    private static let identifiers = (1...7).map { "morning-greeting-\($0)" }
+    private static let identifiers = (1 ... 7).map { "morning-greeting-\($0)" }
 
     @MainActor static func cancel() {
         revision += 1
-        UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: identifiers)
+        UNUserNotificationCenter.current()
+            .removePendingNotificationRequests(withIdentifiers: identifiers)
     }
 
     static func clearDelivered() {
@@ -67,7 +69,7 @@ struct MorningGreeting {
         let now = Date.now
         let today = CampusCalendar.time(8 * 60, on: now)
         let first = today > now ? today : CampusCalendar.adding(days: 1, to: today)
-        for offset in 0..<7 {
+        for offset in 0 ..< 7 {
             // A settings change, logout or newer sync can supersede us during center.add.
             guard revision == currentRevision else { return }
             let date = CampusCalendar.adding(days: offset, to: first)
@@ -78,9 +80,14 @@ struct MorningGreeting {
                 continue
             }
             let components = CampusCalendar.calendar.dateComponents(
-                [.calendar, .timeZone, .year, .month, .day, .hour, .minute], from: date)
+                [.calendar, .timeZone, .year, .month, .day, .hour, .minute], from: date
+            )
             let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
-            try? await center.add(.init(identifier: id, content: greeting.content, trigger: trigger))
+            try? await center.add(.init(
+                identifier: id,
+                content: greeting.content,
+                trigger: trigger
+            ))
         }
     }
 
@@ -90,10 +97,15 @@ struct MorningGreeting {
         func sendImmediately() async -> String? {
             let center = UNUserNotificationCenter.current()
             do {
-                guard try await center.requestAuthorization(options: [.alert, .sound, .badge]) else {
+                guard try await center.requestAuthorization(options: [.alert, .sound, .badge])
+                else {
                     return "请在系统设置中允许闽江生活发送通知。"
                 }
-                try await center.add(.init(identifier: Self.debugID, content: content, trigger: nil))
+                try await center.add(.init(
+                    identifier: Self.debugID,
+                    content: content,
+                    trigger: nil
+                ))
                 return nil
             } catch {
                 return "未能发送问候通知，\(error.localizedDescription)"

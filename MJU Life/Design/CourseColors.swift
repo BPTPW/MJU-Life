@@ -29,9 +29,11 @@ private nonisolated enum CourseColor {
 
     static func seed(for key: String) -> Int {
         // FNV-1a 不受 Swift 每次启动时随机化的 hashValue 影响。
-        let hash = key.precomposedStringWithCanonicalMapping.utf8.reduce(UInt64(14695981039346656037)) {
-            ($0 ^ UInt64($1)) &* 1099511628211
-        }
+        let hash = key.precomposedStringWithCanonicalMapping
+            .utf8
+            .reduce(UInt64(14_695_981_039_346_656_037)) {
+                ($0 ^ UInt64($1)) &* 1_099_511_628_211
+            }
         return Int(hash % UInt64(count))
     }
 

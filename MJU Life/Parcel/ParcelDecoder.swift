@@ -14,12 +14,23 @@ nonisolated enum ParcelDecoder {
             let name = meta.text("stationName", "name")
             let groups = station.rows("groupList")
             let rows = groups.isEmpty
-                ? ["packageList", "packages", "pkgList", "waybillList", "cabinetPackages", "packageDTOList", "list"]
-                    .lazy.map { station.rows($0) }.first { !$0.isEmpty } ?? []
+                ? [
+                    "packageList",
+                    "packages",
+                    "pkgList",
+                    "waybillList",
+                    "cabinetPackages",
+                    "packageDTOList",
+                    "list"
+                ]
+                .lazy
+                .map { station.rows($0) }
+                .first { !$0.isEmpty } ?? []
                 : groups.flatMap { $0.rows("certainPickupWaybillList") }
             count += rows.count
             for item in rows where ["", "3"].contains(item.text("status"))
-                && item.text("signTime").isEmpty && item.flag("pickedWaybill") != true {
+                && item.text("signTime").isEmpty && item.flag("pickedWaybill") != true
+            {
                 let code = item.text("pickupCode")
                 parcels.append(Parcel(
                     platform: .cainiao, code: code.contains("*") ? "" : code,
@@ -43,17 +54,23 @@ nonisolated enum ParcelDecoder {
             var name = station.text("company_name", "station_name")
             if name.isEmpty {
                 let desc = item.text("track_desc")
-                if let range = desc.range(of: #"(?<=到达\[)[^\]]+\][^，。\s]*"#, options: .regularExpression) {
+                if let range = desc.range(
+                    of: #"(?<=到达\[)[^\]]+\][^，。\s]*"#,
+                    options: .regularExpression
+                ) {
                     name = desc[range].replacingOccurrences(of: "]", with: "")
                 } else if desc.contains("驿站") || desc.contains("代收") || desc.contains("投递"),
-                          let range = desc.range(of: #"(?<=【)[^】]+"#, options: .regularExpression) {
+                          let range = desc.range(of: #"(?<=【)[^】]+"#, options: .regularExpression)
+                {
                     name = String(desc[range])
                 }
             }
             return Parcel(
                 platform: .duoduo, code: code, tracking: item.text("tracking_number"),
-                courier: item.text("shipping_name"), station: name, address: station.text("address"),
-                image: item.text("pic_url"), goods: item.text("goods_name"), arrived: item.text("operation_time")
+                courier: item.text("shipping_name"), station: name,
+                address: station.text("address"),
+                image: item.text("pic_url"), goods: item.text("goods_name"),
+                arrived: item.text("operation_time")
             )
         }
         // 优先采用门店的正式名称，快递助手补充其他驿站和商品信息。
@@ -85,10 +102,22 @@ nonisolated enum ParcelDecoder {
             let rows = group["orderList"] as? [JSONMap] ?? [group]
             return rows.map { row in
                 let item = row.merging(group) { value, _ in value }
-                let carrier = item.text("expressName", "companyName", "cpName", "cpCode", "brandName")
+                let carrier = item.text(
+                    "expressName",
+                    "companyName",
+                    "cpName",
+                    "cpCode",
+                    "brandName"
+                )
                 return Parcel(
                     platform: .ruyi, code: item.text("pickupCode", "takeCode", "pickCode"),
-                    tracking: item.text("waybillNo", "mailNo", "wayBillCode", "expressNo", "orderNo"),
+                    tracking: item.text(
+                        "waybillNo",
+                        "mailNo",
+                        "wayBillCode",
+                        "expressNo",
+                        "orderNo"
+                    ),
                     courier: carrier.isEmpty ? "圆通速递" : courier(carrier),
                     station: item.text("stationName", "stationTitle", "station"),
                     address: item.text("stationAddress", "address"),

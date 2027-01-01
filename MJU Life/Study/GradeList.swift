@@ -24,7 +24,9 @@ struct GradeList: View {
                                     Text(grade.title).font(.headline)
                                     Text(
                                         [grade.code, grade.category, grade.assessment]
-                                            .filter { !$0.isEmpty }.joined(separator: " · "))
+                                            .filter { !$0.isEmpty }
+                                            .joined(separator: " · ")
+                                    )
                                     Text(
                                         "学分 \(grade.credits.isEmpty ? "—" : grade.credits)   绩点 \(grade.points.isEmpty ? "—" : grade.points)"
                                     )
@@ -32,10 +34,15 @@ struct GradeList: View {
                                 .font(.subheadline)
                                 Spacer()
                                 Text(grade.score.isEmpty ? "待公布" : grade.score)
-                                    .font(.title2.bold()).foregroundStyle(Color.cobalt)
+                                    .font(.title2.bold())
+                                    .foregroundStyle(Color.cobalt)
                                 Image(systemName: "chevron.right")
-                                    .font(.caption.bold()).foregroundStyle(Color.muted)
-                            }.padding(18).campusCard().contentShape(.rect)
+                                    .font(.caption.bold())
+                                    .foregroundStyle(Color.muted)
+                            }
+                            .padding(18)
+                            .campusCard()
+                            .contentShape(.rect)
                         }
                         .multilineTextAlignment(.leading)
                         .buttonStyle(.plain)

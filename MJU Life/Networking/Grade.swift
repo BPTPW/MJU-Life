@@ -46,7 +46,9 @@ extension AcademicClient {
             let rows = try await client.pages(
                 path: "cjcx/cjcx_cxXsgrcj.html?doType=query&gnmkdm=N305005",
                 referer: index, term: term,
-                fields: [("sfzgcj", ""), ("cxbkjgcj", ""), ("kcbj", ""), ("pkey", "")], gradeQuery: true)
+                fields: [("sfzgcj", ""), ("cxbkjgcj", ""), ("kcbj", ""), ("pkey", "")],
+                gradeQuery: true
+            )
             return try rows.map(Grade.init)
         }
     }

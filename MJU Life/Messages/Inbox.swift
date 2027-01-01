@@ -13,7 +13,8 @@ nonisolated struct PowerThreshold: Codable {
         guard notify else { return nil }
         return CampusMessage(
             category: .power, title: "电量预警",
-            body: "\(reading.room.name) 剩余 \(reading.remaining.formatted()) 度，请及时充值。")
+            body: "\(reading.room.name) 剩余 \(reading.remaining.formatted()) 度，请及时充值。"
+        )
     }
 }
 
@@ -60,7 +61,9 @@ final class Inbox {
     func recordAttempt(_ work: Set<RefreshWork>, at date: Date) {
         guard !work.isEmpty else { return }
         var dates = archive.lastAttempt ?? [:]
-        for item in work { dates[item.rawValue] = date }
+        for item in work {
+            dates[item.rawValue] = date
+        }
         archive.lastAttempt = dates
         save()
     }
@@ -97,8 +100,12 @@ final class Inbox {
                 fresh.append(
                     CampusMessage(
                         id: id, category: .student, title: notice.title,
-                        body: notice.text, date: notice.date, unread: notice.unread))
-            } else if !notice.unread, let index = archive.messages.firstIndex(where: { $0.id == id }) {
+                        body: notice.text, date: notice.date, unread: notice.unread
+                    )
+                )
+            } else if !notice.unread,
+                      let index = archive.messages.firstIndex(where: { $0.id == id })
+            {
                 archive.messages[index].unread = false
             }
         }
@@ -116,8 +123,12 @@ final class Inbox {
             content.body = item.body.isEmpty ? item.category.rawValue + "有新消息" : item.body
             content.sound = .default
             content.userInfo = ["inbox": item.id]
-            UNUserNotificationCenter.current().add(.init(identifier: item.id, content: content, trigger: nil))
-            { _ in }
+            UNUserNotificationCenter.current().add(.init(
+                identifier: item.id,
+                content: content,
+                trigger: nil
+            ))
+                { _ in }
         }
     }
 

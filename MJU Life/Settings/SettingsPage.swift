@@ -35,10 +35,15 @@ struct SettingsPage: View {
                             LabeledContent("学期与周次") {
                                 HStack(spacing: 6) {
                                     ViewThatFits(in: .horizontal) {
-                                        Text(term.label).fixedSize(horizontal: true, vertical: false)
-                                        Text("\(term.year)–\(term.year + 1) · \(term.semester.title)")
-                                            .minimumScaleFactor(0.8)
-                                            .accessibilityLabel(term.label)
+                                        Text(term.label).fixedSize(
+                                            horizontal: true,
+                                            vertical: false
+                                        )
+                                        Text(
+                                            "\(term.year)–\(term.year + 1) · \(term.semester.title)"
+                                        )
+                                        .minimumScaleFactor(0.8)
+                                        .accessibilityLabel(term.label)
                                     }
                                     .font(.footnote)
                                     .lineLimit(1)
@@ -111,7 +116,8 @@ struct SettingsPage: View {
                         MorningGreeting.cancel()
                     } else {
                         Task {
-                            guard !academic.isExample, let schedule = academic.schedule else { return }
+                            guard !academic.isExample,
+                                  let schedule = academic.schedule else { return }
                             await MorningGreeting.update(schedule: schedule)
                         }
                     }
@@ -134,7 +140,10 @@ struct SettingsPage: View {
                     }
                     .accessibilityIdentifier("debugTimeSettings")
                     Button("立即发送问候通知") {
-                        let greeting = MorningGreeting(date: navigation.appTime(), schedule: academic.schedule)
+                        let greeting = MorningGreeting(
+                            date: navigation.appTime(),
+                            schedule: academic.schedule
+                        )
                         Task { greetingError = await greeting.sendImmediately() }
                     }
                     .accessibilityIdentifier("debugMorningGreeting")

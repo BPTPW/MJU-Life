@@ -151,7 +151,9 @@ final class AcademicStore {
             try Task.checkCancellation()
             var next = archive.flatMap { !isExample && username == credentials.username ? $0 : nil }
                 ?? StudentArchive(result: result)
-            if next.result.schedule.term.id == result.schedule.term.id { result.grades = next.result.grades }
+            if next.result.schedule.term.id == result.schedule
+                .term
+                .id { result.grades = next.result.grades }
             next.store(result)
             try await storage.save(next, newLogin: isLogin ? credentials : nil)
             let previous = username == credentials.username && !isExample ? schedule : nil
@@ -242,16 +244,54 @@ final class AcademicStore {
             inbox.restore(owner: nil, persistent: false)
             username = "2026000000"
             let grades = try? [
-                Grade(["kcmc":"高等数学", "kch":"MATH101", "cj":"93", "jd":"4.3", "xf":"5", "kcxzmc":"必修", "khfsmc":"考试"]),
-                Grade(["kcmc":"大学体育", "kch":"PE102", "cj":"优秀", "jd":"4.0", "xf":"1", "kcxzmc":"必修", "khfsmc":"考查"])
+                Grade([
+                    "kcmc": "高等数学",
+                    "kch": "MATH101",
+                    "cj": "93",
+                    "jd": "4.3",
+                    "xf": "5",
+                    "kcxzmc": "必修",
+                    "khfsmc": "考试",
+                ]),
+                Grade([
+                    "kcmc": "大学体育",
+                    "kch": "PE102",
+                    "cj": "优秀",
+                    "jd": "4.0",
+                    "xf": "1",
+                    "kcxzmc": "必修",
+                    "khfsmc": "考查",
+                ])
             ]
-            archive = StudentArchive(result: SyncResult(schedule: value, options: nil, grades: grades))
+            archive = StudentArchive(result: SyncResult(
+                schedule: value,
+                options: nil,
+                grades: grades
+            ))
             inbox.append([
-                CampusMessage(category: .course, title: "调课 · 高等数学", body: "原　第 5 周 周二 第 1–2 节\n现　第 5 周 周三 第 3–4 节"),
-                CampusMessage(category: .exam, title: "新增考试 · 大学英语", body: "第 16 周 周二 09:00 · 教学楼 203"),
+                CampusMessage(
+                    category: .course,
+                    title: "调课 · 高等数学",
+                    body: "原　第 5 周 周二 第 1–2 节\n现　第 5 周 周三 第 3–4 节"
+                ),
+                CampusMessage(
+                    category: .exam,
+                    title: "新增考试 · 大学英语",
+                    body: "第 16 周 周二 09:00 · 教学楼 203"
+                ),
                 CampusMessage(category: .grade, title: "成绩公布 · 高等数学", body: "成绩 93 · 绩点 4.3"),
-                CampusMessage(category: .student, title: "假期去向登记申请已通过", body: "请按计划返校。", unread: false),
-                CampusMessage(category: .power, title: "电量预警", body: "宿舍剩余 28 度，请及时充值。", unread: false)
+                CampusMessage(
+                    category: .student,
+                    title: "假期去向登记申请已通过",
+                    body: "请按计划返校。",
+                    unread: false
+                ),
+                CampusMessage(
+                    category: .power,
+                    title: "电量预警",
+                    body: "宿舍剩余 28 度，请及时充值。",
+                    unread: false
+                ),
             ], notify: false)
             restored = true
             isExample = true

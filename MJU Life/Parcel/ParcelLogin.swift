@@ -32,7 +32,8 @@ struct ParcelLogin: View {
                 } else {
                     VStack {
                         Text("登录淘宝后，将绑定该账号的菜鸟驿站。")
-                            .font(.footnote).foregroundStyle(Color.muted)
+                            .font(.footnote)
+                            .foregroundStyle(Color.muted)
                         if let error { Text(error).foregroundStyle(.red) }
                         ParcelWebLogin(taobao: true) { result in
                             if case let .taobao(account) = result {
@@ -52,7 +53,8 @@ struct ParcelLogin: View {
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
                 Button("关闭", systemImage: "xmark") { dismiss() }
-                    .accessibilityIdentifier("closeParcelLogin").disabled(busy)
+                    .accessibilityIdentifier("closeParcelLogin")
+                    .disabled(busy)
             }
         }
         .interactiveDismissDisabled(busy)
@@ -64,7 +66,8 @@ struct ParcelLogin: View {
                         send(validation: values)
                     } else { error = "未完成安全验证，请重试。" }
                 }
-                .navigationTitle("安全验证").navigationBarTitleDisplayMode(.inline)
+                .navigationTitle("安全验证")
+                .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
                         Button("取消") { challenge = false }
@@ -90,42 +93,57 @@ struct ParcelLogin: View {
                     IconTile(name: "shippingbox.fill", swatch: platform.swatch, size: 58)
                     Text(platform.rawValue).font(.title2.bold())
                     Text(store.ephemeral ? "示例模式下不会发送短信" : "请使用收件手机号登录")
-                        .font(.subheadline).foregroundStyle(Color.muted)
+                        .font(.subheadline)
+                        .foregroundStyle(Color.muted)
                 }.padding(.vertical, 10)
                 field {
-                    TextField("手机号", text: $phone).keyboardType(.numberPad)
-                        .textContentType(.telephoneNumber).focused($focus, equals: .phone)
+                    TextField("手机号", text: $phone)
+                        .keyboardType(.numberPad)
+                        .textContentType(.telephoneNumber)
+                        .focused($focus, equals: .phone)
                         .onChange(of: phone) { sms = "" }
                         .accessibilityIdentifier("parcelPhone")
                     if !phone.isEmpty {
                         Button("清空手机号", systemImage: "xmark.circle.fill") { phone = "" }
-                            .labelStyle(.iconOnly).foregroundStyle(Color.muted)
+                            .labelStyle(.iconOnly)
+                            .foregroundStyle(Color.muted)
                     }
                 }
                 if platform == .ruyi {
                     field {
-                        TextField("图形验证码", text: $captcha).focused($focus, equals: .captcha)
-                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                        TextField("图形验证码", text: $captcha)
+                            .focused($focus, equals: .captcha)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
                         Button {
                             perform { try await reloadCaptcha() }
                         } label: {
                             if let picture {
-                                Image(uiImage: picture).resizable().scaledToFit().frame(width: 104, height: 38)
+                                Image(uiImage: picture).resizable().scaledToFit().frame(
+                                    width: 104,
+                                    height: 38
+                                )
                             } else { Text(store.ephemeral ? "K 2 4 M" : "获取图片").font(.headline) }
                         }
-                        .accessibilityLabel("更换图形验证码").disabled(store.ephemeral)
+                        .accessibilityLabel("更换图形验证码")
+                        .disabled(store.ephemeral)
                     }
                 }
                 field {
-                    TextField("短信验证码", text: $sms).keyboardType(.numberPad)
-                        .textContentType(.oneTimeCode).focused($focus, equals: .sms)
+                    TextField("短信验证码", text: $sms)
+                        .keyboardType(.numberPad)
+                        .textContentType(.oneTimeCode)
+                        .focused($focus, equals: .sms)
                     Button(cooldown > 0 ? "\(cooldown) 秒" : (sentTo.isEmpty ? "获取验证码" : "重新发送")) {
                         focus = nil
                         if platform == .sf { challenge = true } else { send() }
                     }
-                    .font(.subheadline.bold()).fixedSize().buttonStyle(.glass)
-                    .disabled(store.ephemeral || cooldown > 0 || phone.count != 11 || !phone.allSatisfy(\.isNumber)
-                              || (platform == .ruyi && (random.isEmpty || captcha.isEmpty)))
+                    .font(.subheadline.bold())
+                    .fixedSize()
+                    .buttonStyle(.glass)
+                    .disabled(store.ephemeral || cooldown > 0 || phone.count != 11 || !phone
+                        .allSatisfy(\.isNumber)
+                        || (platform == .ruyi && (random.isEmpty || captcha.isEmpty)))
                 }
                 if let error { Notice(text: error, symbol: "exclamationmark.triangle") }
                 Button {
@@ -133,14 +151,20 @@ struct ParcelLogin: View {
                 } label: {
                     HStack {
                         if busy {
-                            ProgressView().controlSize(.small).tint(.white)
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(.white)
                                 .frame(width: 18, height: 18)
                         }
                         Text("登录并绑定").font(.headline)
                     }
-                    .frame(maxWidth: .infinity).frame(minHeight: 28).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: 28)
+                    .foregroundStyle(.white)
                 }
-                .buttonStyle(.glassProminent).tint(platform.color).controlSize(.large)
+                .buttonStyle(.glassProminent)
+                .tint(platform.color)
+                .controlSize(.large)
                 .disabled(store.ephemeral || sentTo.isEmpty || sentTo != phone || sms.isEmpty)
                 Notice(text: "登录状态仅保存在本机钥匙串，可随时解除绑定。", symbol: "lock.fill")
                     .padding(.horizontal, 4)
@@ -154,8 +178,10 @@ struct ParcelLogin: View {
 
     private func field(@ViewBuilder content: () -> some View) -> some View {
         HStack(spacing: 8, content: content)
-            .padding(.leading, 20).padding(.trailing, 12)
-            .frame(minHeight: 58).glassEffect(.regular, in: .capsule)
+            .padding(.leading, 20)
+            .padding(.trailing, 12)
+            .frame(minHeight: 58)
+            .glassEffect(.regular, in: .capsule)
     }
 
     private func perform(_ work: @escaping @MainActor () async throws -> Void) {
@@ -204,7 +230,8 @@ struct ParcelLogin: View {
         case .sf: account = try await api.sfLogin(phone: phone, sms: sms)
         case .ruyi: account = try await api.ruyiLogin(phone: phone, sms: sms)
         case .duoduo:
-            guard let result = try await duoduo.login(phone: phone, sms: sms) else { throw ParcelFailure.invalid }
+            guard let result = try await duoduo.login(phone: phone, sms: sms)
+            else { throw ParcelFailure.invalid }
             account = result
         case .cainiao: return
         }
@@ -218,5 +245,5 @@ struct ParcelLogin: View {
 }
 
 #if DEBUG
-#Preview("短信绑定") { NavigationStack { ParcelLogin(platform: .ruyi, store: .example()) } }
+    #Preview("短信绑定") { NavigationStack { ParcelLogin(platform: .ruyi, store: .example()) } }
 #endif

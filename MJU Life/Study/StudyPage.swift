@@ -231,7 +231,9 @@ struct CampusTabs: View {
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? .isSelected : [])
-        .accessibilityIdentifier(labels.contains("全部") ? "filter-" + title : ["考试": "showExams", "课表": "showCourses"][title] ?? title)
+        .accessibilityIdentifier(labels
+            .contains("全部") ? "filter-" + title : ["考试": "showExams", "课表": "showCourses"][title] ??
+            title)
     }
 }
 

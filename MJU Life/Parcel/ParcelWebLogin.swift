@@ -26,12 +26,15 @@ struct ParcelWebLogin: UIViewRepresentable {
             let cookies = config.websiteDataStore.httpCookieStore
             cookies.add(context.coordinator)
         } else {
-            view.loadHTMLString(Self.challenge, baseURL: URL(string: "https://mcs-mimp-web.sf-express.com/"))
+            view.loadHTMLString(
+                Self.challenge,
+                baseURL: URL(string: "https://mcs-mimp-web.sf-express.com/")
+            )
         }
         return view
     }
 
-    func updateUIView(_ uiView: WKWebView, context: Context) {}
+    func updateUIView(_: WKWebView, context _: Context) {}
 
     static func dismantleUIView(_ view: WKWebView, coordinator: Coordinator) {
         coordinator.completed = true
@@ -40,7 +43,9 @@ struct ParcelWebLogin: UIViewRepresentable {
         view.stopLoading()
     }
 
-    @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKHTTPCookieStoreObserver, WKScriptMessageHandler {
+    @MainActor final class Coordinator: NSObject, WKNavigationDelegate, WKHTTPCookieStoreObserver,
+        WKScriptMessageHandler
+    {
         let login: ParcelWebLogin
         var completed = false
 
@@ -56,8 +61,10 @@ struct ParcelWebLogin: UIViewRepresentable {
             Task {
                 let cookies = await cookieStore.allCookies()
                 var jar: [String: String] = [:]
-                for cookie in cookies where cookie.domain == ".taobao.com" || cookie.domain == "taobao.com"
-                    || cookie.domain == ".m.taobao.com" || cookie.domain == "h5api.m.taobao.com" {
+                for cookie in cookies
+                    where cookie.domain == ".taobao.com" || cookie.domain == "taobao.com"
+                    || cookie.domain == ".m.taobao.com" || cookie.domain == "h5api.m.taobao.com"
+                {
                     if !cookie.value.isEmpty { jar[cookie.name] = cookie.value }
                 }
                 guard let number = jar["unb"], number != "0", jar["cookie2"] != nil else { return }
@@ -66,18 +73,22 @@ struct ParcelWebLogin: UIViewRepresentable {
             }
         }
 
-        func webView(_ webView: WKWebView, decidePolicyFor action: WKNavigationAction,
-                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        func webView(_: WKWebView, decidePolicyFor action: WKNavigationAction,
+                     decisionHandler: @escaping (WKNavigationActionPolicy) -> Void)
+        {
             let scheme = action.request.url?.scheme
             decisionHandler(scheme == "https" || scheme == "about" ? .allow : .cancel)
         }
 
-        func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
-                     withError error: Error) {
+        func webView(_: WKWebView, didFailProvisionalNavigation _: WKNavigation!,
+                     withError error: Error)
+        {
             if (error as NSError).code != NSURLErrorCancelled { finish(.failed) }
         }
 
-        func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        func userContentController(_: WKUserContentController,
+                                   didReceive message: WKScriptMessage)
+        {
             guard message.frameInfo.isMainFrame,
                   let values = message.body as? [String: String],
                   ["lot_number", "captcha_output", "pass_token", "gen_time"].allSatisfy({
@@ -114,5 +125,5 @@ struct ParcelWebLogin: UIViewRepresentable {
 }
 
 #if DEBUG
-#Preview("网页验证") { ParcelWebLogin(taobao: true) { _ in } }
+    #Preview("网页验证") { ParcelWebLogin(taobao: true) { _ in } }
 #endif

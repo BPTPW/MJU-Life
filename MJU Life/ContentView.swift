@@ -77,7 +77,9 @@ struct ContentView: View {
         .sensoryFeedback(.impact(weight: .light), trigger: navigation.destination?.id) { _, next in
             haptics && next != nil
         }
-        .sensoryFeedback(trigger: life.runs.count(where: { $0.machine?.hasPrefix("xiaoyi:") != true })) { old, new in
+        .sensoryFeedback(trigger: life.runs
+            .count(where: { $0.machine?.hasPrefix("xiaoyi:") != true }))
+        { old, new in
             guard haptics else { return nil }
             return new > old ? .success : .impact(weight: .medium)
         }
@@ -86,7 +88,9 @@ struct ContentView: View {
         .preferredColorScheme(appearance == 1 ? .light : appearance == 2 ? .dark : nil)
         .environment(\.locale, Locale(identifier: "zh_CN"))
         .environment(\.timeZone, CampusCalendar.calendar.timeZone)
-        .task(id: "\(phase)-\(automatic)-\(academic.username ?? "")-\(life.power?.room.roomID ?? "")") {
+        .task(
+            id: "\(phase)-\(automatic)-\(academic.username ?? "")-\(life.power?.room.roomID ?? "")"
+        ) {
             guard phase == .active else { return }
             life.removeExpired(now: navigation.refreshTime())
             await academic.updates.foreground(academic, life)

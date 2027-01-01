@@ -7,7 +7,8 @@ nonisolated enum RefreshWork: String, CaseIterable {
     case academic, student, applications, power, laundry
 
     func dueDate(lastAttempt: Date?, hasActiveApplications: Bool) -> Date {
-        let interval: TimeInterval = (self == .student || self == .applications) && hasActiveApplications
+        let interval: TimeInterval = (self == .student || self == .applications) &&
+            hasActiveApplications
             ? 20 * 60 : 60 * 60
         return lastAttempt?.addingTimeInterval(interval) ?? .distantPast
     }
@@ -34,7 +35,10 @@ final class RefreshCoordinator {
     #endif
 
     private var started = false
-    private static let logger = Logger(subsystem: "cn.bptpw.MJU-Life", category: "BackgroundRefresh")
+    private static let logger = Logger(
+        subsystem: "cn.bptpw.MJU-Life",
+        category: "BackgroundRefresh"
+    )
 
     static var automatic: Bool {
         UserDefaults.standard.object(forKey: "automaticRefresh") as? Bool ?? true
@@ -45,16 +49,23 @@ final class RefreshCoordinator {
                      hasActiveApplications: academic.applications.hasActiveApplications)
     }
 
-    private func availableWork(_ academic: AcademicStore, _ life: LifeStore, background: Bool) -> [RefreshWork] {
+    private func availableWork(_ academic: AcademicStore, _ life: LifeStore,
+                               background: Bool) -> [RefreshWork]
+    {
         RefreshWork.allCases.filter {
-            $0.runsAutomatically(signedIn: academic.isSignedIn, boundPower: life.power != nil, background: background)
+            $0.runsAutomatically(
+                signedIn: academic.isSignedIn,
+                boundPower: life.power != nil,
+                background: background
+            )
         }
     }
 
     func schedule(_ academic: AcademicStore, _ life: LifeStore) async {
         guard !life.ephemeral, !academic.isExample else { return }
         let scheduler = BGTaskScheduler.shared
-        let pending = await scheduler.pendingTaskRequests().first { $0.identifier == Self.identifier }
+        let pending = await scheduler.pendingTaskRequests()
+            .first { $0.identifier == Self.identifier }
         guard !Task.isCancelled else { return }
         guard Self.automatic else {
             scheduler.cancel(taskRequestWithIdentifier: Self.identifier)
@@ -70,7 +81,8 @@ final class RefreshCoordinator {
         }
         let earliest = max(next, now.addingTimeInterval(60))
         if let existing = pending?.earliestBeginDate,
-           abs(existing.timeIntervalSince(earliest)) < 2 || (next <= now && existing <= earliest) {
+           abs(existing.timeIntervalSince(earliest)) < 2 || (next <= now && existing <= earliest)
+        {
             return
         }
         let request = BGAppRefreshTaskRequest(identifier: Self.identifier)
@@ -87,7 +99,8 @@ final class RefreshCoordinator {
     func foreground(_ academic: AcademicStore, _ life: LifeStore) async {
         await academic.restore()
         await life.restoreToken()
-        guard !Task.isCancelled, !life.ephemeral, !academic.isExample, academic.restored else { return }
+        guard !Task.isCancelled, !life.ephemeral, !academic.isExample,
+              academic.restored else { return }
         if academic.isSignedIn || life.power != nil {
             let center = UNUserNotificationCenter.current()
             if await center.notificationSettings().authorizationStatus == .notDetermined {
@@ -119,13 +132,15 @@ final class RefreshCoordinator {
     }
 
     private func finish(
-        _ id: UUID, source: RefreshSource, results: [String: RefreshOutcome], cancelled: Bool = false
+        _ id: UUID, source: RefreshSource, results: [String: RefreshOutcome],
+        cancelled: Bool = false
     ) {
         let stopped = cancelled || Task.isCancelled
         let success = results.values.contains(.success)
         let failed = results.values.contains(where: \.isFailure)
         #if DEBUG
-            let status = stopped ? "已取消" : failed ? (success ? "部分失败" : "失败") : success ? "成功" : "已跳过"
+            let status = stopped ? "已取消" : failed ? (success ? "部分失败" : "失败") : success ? "成功" :
+                "已跳过"
             history.finish(id, status: status, results: results)
         #endif
         guard source.manual, !stopped else { return }
@@ -142,7 +157,8 @@ final class RefreshCoordinator {
         running = true
         defer { running = false }
         await academic.restore()
-        guard !academic.isExample, !Task.isCancelled, source.manual || Self.automatic else { return }
+        guard !academic.isExample, !Task.isCancelled,
+              source.manual || Self.automatic else { return }
         guard academic.restored else {
             failure = "无法读取本机账户"
             let id = begin(source)
@@ -163,20 +179,27 @@ final class RefreshCoordinator {
         let id = begin(source)
         if !source.manual { academic.inbox.recordAttempt(work, at: now) }
         if source == .background {
-            // Keep a request pending if iOS expires this execution before it reaches the network results.
+            // Keep a request pending if iOS expires this execution before it reaches the network
+            // results.
             await schedule(academic, life)
         }
         let user = academic.username
         let client = academic.student
         let room = life.power?.room
         async let timetable = work.contains(.academic) ? refreshSchedule(academic) : [:]
-        async let student = refreshStudent(academic, client, work: work.intersection([.student, .applications]))
+        async let student = refreshStudent(
+            academic,
+            client,
+            work: work.intersection([.student, .applications])
+        )
         async let electricity = work.contains(.power) ? refreshPower(life, room) : [:]
         async let laundry = work.contains(.laundry) ? refreshLaundry(life) : [:]
         var outcomes = await [
             RefreshWork.academic: timetable, .power: electricity, .laundry: laundry,
         ]
-        for (item, results) in await student { outcomes[item] = results }
+        for (item, results) in await student {
+            outcomes[item] = results
+        }
         guard user == academic.username, client === academic.student, !Task.isCancelled else {
             finish(id, source: source, results: [:], cancelled: true)
             return
@@ -186,7 +209,7 @@ final class RefreshCoordinator {
         for item in work {
             let results = outcomes[item, default: [:]]
             details.merge(results) { _, latest in latest }
-            if results.values.allSatisfy({ $0 == .success }) && !results.isEmpty {
+            if results.values.allSatisfy({ $0 == .success }), !results.isEmpty {
                 completed.insert(item)
             }
         }
@@ -205,7 +228,9 @@ final class RefreshCoordinator {
         return academicResults(academic, updated: updated)
     }
 
-    private func academicResults(_ academic: AcademicStore, updated: Bool) -> [String: RefreshOutcome] {
+    private func academicResults(_ academic: AcademicStore,
+                                 updated: Bool) -> [String: RefreshOutcome]
+    {
         if academic.needsLogin { return ["教务登录": .loginRequired] }
         return [
             "课表与考试": updated ? .success : .failed, "成绩": academic.lastGradeResult,
@@ -262,7 +287,11 @@ final class RefreshCoordinator {
             guard client === academic.student, !Task.isCancelled else { return [:] }
             let previous = academic.applications.list(service, owner: owner)
             do {
-                let rows = try await client.applicationUpdates(credentials, service: service, previous: previous)
+                let rows = try await client.applicationUpdates(
+                    credentials,
+                    service: service,
+                    previous: previous
+                )
                 guard client === academic.student, !Task.isCancelled else { return [:] }
                 if academic.applications.list(service, owner: owner) == previous {
                     academic.applications.replace(rows, for: service, owner: owner)
@@ -272,7 +301,9 @@ final class RefreshCoordinator {
         return outcomes
     }
 
-    private func refreshPower(_ life: LifeStore, _ room: DormRoom?) async -> [String: RefreshOutcome] {
+    private func refreshPower(_ life: LifeStore,
+                              _ room: DormRoom?) async -> [String: RefreshOutcome]
+    {
         guard let room else { return ["宿舍余电": .unbound] }
         return ["宿舍余电": await life.loadPower(room) ? .success : .failed]
     }

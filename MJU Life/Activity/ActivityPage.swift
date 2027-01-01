@@ -42,18 +42,27 @@ struct ActivityPage: View {
                     Button { navigation.messages = true } label: {
                         Image(systemName: "bell.fill").frame(width: 30, height: 36)
                     }
-                    .buttonStyle(.glass).buttonBorderShape(.circle)
-                    .accessibilityLabel("消息").accessibilityIdentifier("openMessages")
+                    .buttonStyle(.glass)
+                    .buttonBorderShape(.circle)
+                    .accessibilityLabel("消息")
+                    .accessibilityIdentifier("openMessages")
                 }
                 if academic.inbox.unread > 0 {
                     Button { navigation.messages = true } label: {
                         HStack(spacing: 10) {
                             Circle().fill(.red).frame(width: 9, height: 9)
-                            Text("你有 \(academic.inbox.unread) 条未读消息").font(.subheadline.bold())
+                            Text("你有 \(academic.inbox.unread) 条未读消息")
+                                .font(.subheadline.bold())
                                 .contentTransition(.numericText())
                             Spacer()
                             Image(systemName: "chevron.right").font(.caption.bold())
-                        }.padding(16).foregroundStyle(Swatch.blue.ink).campusCard(Swatch.blue.fill, radius: 17)
+                        }
+                        .padding(16)
+                        .foregroundStyle(Swatch.blue.ink)
+                        .campusCard(
+                            Swatch.blue.fill,
+                            radius: 17
+                        )
                     }.buttonStyle(.plain)
                 }
                 if !active.isEmpty { cards(active) }

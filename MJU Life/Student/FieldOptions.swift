@@ -7,7 +7,7 @@ nonisolated extension StudentField {
 
         static func parse(_ source: Any?) -> [Choice] {
             if let string = source as? String,
-                let decoded = try? JSONSerialization.jsonObject(with: Data(string.utf8))
+               let decoded = try? JSONSerialization.jsonObject(with: Data(string.utf8))
             {
                 return parse(decoded)
             }
@@ -51,7 +51,9 @@ nonisolated extension StudentField {
     func levels(_ selection: String) -> [[Choice]] {
         var result = [choices]
         for key in selection.split(separator: ",") {
-            guard let item = result.last?.first(where: { $0.id == key }), !item.children.isEmpty else {
+            guard let item = result.last?.first(where: { $0.id == key }),
+                  !item.children.isEmpty
+            else {
                 break
             }
             result.append(item.children)
@@ -63,8 +65,8 @@ nonisolated extension StudentField {
         let keys = input.components(separatedBy: ",")
         let options = levels(input)
         guard keys.count == options.count,
-            zip(keys, options).allSatisfy({ key, list in list.contains { $0.id == key } }),
-            !id.contains("|") || keys.count == id.components(separatedBy: "|").count
+              zip(keys, options).allSatisfy({ key, list in list.contains { $0.id == key } }),
+              !id.contains("|") || keys.count == id.components(separatedBy: "|").count
         else { throw CampusError.malformed("请完整选择\(label)。") }
         return keys
     }
@@ -87,6 +89,7 @@ nonisolated extension StudentField {
         let first = parse(parts[0]) ?? start
         guard isRange else { return format.string(from: first) }
         let last = parts.count == 2 ? parse(parts[1]) : nil
-        return format.string(from: first) + "~" + format.string(from: last ?? first.addingTimeInterval(3600))
+        return format.string(from: first) + "~" + format
+            .string(from: last ?? first.addingTimeInterval(3600))
     }
 }

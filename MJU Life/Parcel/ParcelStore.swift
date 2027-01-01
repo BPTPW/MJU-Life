@@ -95,10 +95,11 @@ final class ParcelStore {
     func identity(_ platform: ParcelPlatform) async throws -> ParcelIdentity {
         guard let account = accounts[platform] else { throw ParcelFailure.expired }
         #if DEBUG
-        if ephemeral {
-            return try ParcelIdentity(platform == .cainiao ? .qr : .barcode,
-                                      "DEMO" + String(Int.random(in: 100000000...999999999)))
-        }
+            if ephemeral {
+                return try ParcelIdentity(platform == .cainiao ? .qr : .barcode,
+                                          "DEMO" +
+                                              String(Int.random(in: 100_000_000 ... 999_999_999)))
+            }
         #endif
         switch platform {
         case .cainiao: return try await ParcelClient().cainiaoIdentity(account.token)
@@ -110,25 +111,36 @@ final class ParcelStore {
 }
 
 #if DEBUG
-extension ParcelStore {
-    static func example() -> ParcelStore {
-        let store = ParcelStore(ephemeral: true)
-        store.loaded = true
-        store.parcels = [
-            Parcel(platform: .cainiao, code: "12-5-8306", tracking: "DEMO0013806", courier: "中通快递",
-                   station: "闽江学院一区菜鸟驿站", address: "学生公寓一区 2 号楼一层",
-                   goods: "帆布单肩包", arrived: "今天 10:28"),
-            Parcel(platform: .duoduo, code: "6-2-019", tracking: "DEMO0025019", courier: "极兔速递",
-                   station: "闽江学院多多驿站", address: "学生公寓二区生活广场", arrived: "昨天 16:35"),
-            Parcel(platform: .sf, code: "A-2068", courier: "顺丰速运",
-                   station: "闽江学院驿收发", address: "校园服务中心"),
-            Parcel(platform: .ruyi, code: "35-1-720", tracking: "DEMO0034720", courier: "圆通速递",
-                   station: "闽江学院妈妈驿站", address: "学生公寓三区入口")
-        ]
-        for (index, platform) in ParcelPlatform.allCases.enumerated() {
-            store.accounts[platform] = ParcelAccount(platform: platform, number: "demo302\(index)", token: "")
+    extension ParcelStore {
+        static func example() -> ParcelStore {
+            let store = ParcelStore(ephemeral: true)
+            store.loaded = true
+            store.parcels = [
+                Parcel(
+                    platform: .cainiao,
+                    code: "12-5-8306",
+                    tracking: "DEMO0013806",
+                    courier: "中通快递",
+                    station: "闽江学院一区菜鸟驿站",
+                    address: "学生公寓一区 2 号楼一层",
+                    goods: "帆布单肩包",
+                    arrived: "今天 10:28"
+                ),
+                Parcel(platform: .duoduo, code: "6-2-019", tracking: "DEMO0025019", courier: "极兔速递",
+                       station: "闽江学院多多驿站", address: "学生公寓二区生活广场", arrived: "昨天 16:35"),
+                Parcel(platform: .sf, code: "A-2068", courier: "顺丰速运",
+                       station: "闽江学院驿收发", address: "校园服务中心"),
+                Parcel(platform: .ruyi, code: "35-1-720", tracking: "DEMO0034720", courier: "圆通速递",
+                       station: "闽江学院妈妈驿站", address: "学生公寓三区入口"),
+            ]
+            for (index, platform) in ParcelPlatform.allCases.enumerated() {
+                store.accounts[platform] = ParcelAccount(
+                    platform: platform,
+                    number: "demo302\(index)",
+                    token: ""
+                )
+            }
+            return store
         }
-        return store
     }
-}
 #endif

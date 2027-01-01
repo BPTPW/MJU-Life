@@ -93,8 +93,8 @@ nonisolated enum CheckInCoordinate {
     /// Core Location fixes are WGS-84; use GCJ-02 when comparing them with school boundaries.
     /// Reference: https://gist.github.com/ringsaturn/58dfc8c60783cebd16060ecdeafd74f8
     static func schoolCoordinate(forGPS point: CLLocationCoordinate2D) -> CLLocationCoordinate2D {
-        guard (0.8293...55.8271).contains(point.latitude),
-              (72.004...137.8347).contains(point.longitude) else { return point }
+        guard (0.8293 ... 55.8271).contains(point.latitude),
+              (72.004 ... 137.8347).contains(point.longitude) else { return point }
         let shift = offset(latitude: point.latitude, longitude: point.longitude)
         return CLLocationCoordinate2D(
             latitude: point.latitude + shift.latitude,
@@ -108,9 +108,9 @@ nonisolated enum CheckInCoordinate {
         let pi = Double.pi
         let common = (20 * sin(6 * x * pi) + 20 * sin(2 * x * pi)) * 2 / 3
         let latitudeWave = (20 * sin(y * pi) + 40 * sin(y * pi / 3)
-                            + 160 * sin(y * pi / 12) + 320 * sin(y * pi / 30)) * 2 / 3
+            + 160 * sin(y * pi / 12) + 320 * sin(y * pi / 30)) * 2 / 3
         let longitudeWave = (20 * sin(x * pi) + 40 * sin(x * pi / 3)
-                             + 150 * sin(x * pi / 12) + 300 * sin(x * pi / 30)) * 2 / 3
+            + 150 * sin(x * pi / 12) + 300 * sin(x * pi / 30)) * 2 / 3
         let latitudeDelta = -100 + 2 * x + 3 * y + 0.2 * y * y + 0.1 * x * y
             + 0.2 * sqrt(abs(x)) + common + latitudeWave
         let longitudeDelta = 300 + x + 2 * y + 0.1 * x * x + 0.1 * x * y
@@ -122,7 +122,8 @@ nonisolated enum CheckInCoordinate {
         let magic = 1 - eccentricity * sine * sine
         let root = sqrt(magic)
         return CLLocationCoordinate2D(
-            latitude: latitudeDelta * 180 / (earthRadius * (1 - eccentricity) / (magic * root) * pi),
+            latitude: latitudeDelta * 180 /
+                (earthRadius * (1 - eccentricity) / (magic * root) * pi),
             longitude: longitudeDelta * 180 / (earthRadius / root * cos(radians) * pi)
         )
     }

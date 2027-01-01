@@ -15,23 +15,30 @@
                         } label: {
                             HStack(spacing: 12) {
                                 Image(
-                                    systemName: record.source.manual ? "hand.tap" : "clock.arrow.circlepath"
+                                    systemName: record.source
+                                        .manual ? "hand.tap" : "clock.arrow.circlepath"
                                 )
-                                .foregroundStyle(Color.cobalt).frame(width: 24)
+                                .foregroundStyle(Color.cobalt)
+                                .frame(width: 24)
                                 VStack(alignment: .leading, spacing: 5) {
                                     Text(record.title).font(.headline)
                                     Text(
                                         record.started,
                                         format: .dateTime.month().day().hour().minute().second()
                                     )
-                                    .font(.caption.monospacedDigit()).foregroundStyle(Color.muted)
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(Color.muted)
                                 }
                                 Spacer()
                                 Text(record.status).font(.subheadline).foregroundStyle(Color.muted)
-                                Image(systemName: "chevron.right").font(.caption.bold()).foregroundStyle(
-                                    Color.muted)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.bold())
+                                    .foregroundStyle(
+                                        Color.muted
+                                    )
                             }
-                            .padding(.vertical, 4).contentShape(.rect)
+                            .padding(.vertical, 4)
+                            .contentShape(.rect)
                         }.buttonStyle(.plain)
                     }
                 } footer: {
@@ -43,13 +50,16 @@
                     ContentUnavailableView("暂无刷新记录", systemImage: "clock.arrow.circlepath")
                 }
             }
-            .scrollContentBackground(.hidden).background(Color.canvas)
-            .navigationTitle("刷新记录").navigationBarTitleDisplayMode(.inline)
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
+            .navigationTitle("刷新记录")
+            .navigationBarTitleDisplayMode(.inline)
             .sheet(item: $selected) { initial in
                 NavigationStack {
                     RefreshRecordDetail(history: history, initial: initial)
                 }
-                .presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
+                .presentationDetents([.medium, .large])
+                .presentationDragIndicator(.visible)
             }
         }
     }
@@ -65,12 +75,21 @@
                 Section {
                     LabeledContent("同步方式", value: record.title)
                     LabeledContent("触发来源", value: record.source.rawValue)
-                    LabeledContent("触发时间", value: record.started.formatted(date: .numeric, time: .standard))
+                    LabeledContent(
+                        "触发时间",
+                        value: record.started.formatted(date: .numeric, time: .standard)
+                    )
                     if let end = record.ended {
-                        LabeledContent("完成时间", value: end.formatted(date: .numeric, time: .standard))
+                        LabeledContent(
+                            "完成时间",
+                            value: end.formatted(date: .numeric, time: .standard)
+                        )
                         let duration = max(0, end.timeIntervalSince(record.started))
                         LabeledContent(
-                            "耗时", value: duration.formatted(.number.precision(.fractionLength(2))) + " 秒")
+                            "耗时",
+                            value: duration
+                                .formatted(.number.precision(.fractionLength(2))) + " 秒"
+                        )
                     }
                     LabeledContent("状态", value: record.status)
                 }
@@ -82,8 +101,10 @@
                     }
                 }
             }
-            .scrollContentBackground(.hidden).background(Color.canvas)
-            .navigationTitle("刷新详情").navigationBarTitleDisplayMode(.inline)
+            .scrollContentBackground(.hidden)
+            .background(Color.canvas)
+            .navigationTitle("刷新详情")
+            .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("关闭", systemImage: "xmark") { dismiss() }
@@ -95,7 +116,10 @@
     #Preview { NavigationStack { RefreshHistoryPage(history: RefreshHistory()) } }
     #Preview {
         NavigationStack {
-            RefreshRecordDetail(history: RefreshHistory(), initial: RefreshRecord(source: .settings))
+            RefreshRecordDetail(
+                history: RefreshHistory(),
+                initial: RefreshRecord(source: .settings)
+            )
         }
     }
 #endif

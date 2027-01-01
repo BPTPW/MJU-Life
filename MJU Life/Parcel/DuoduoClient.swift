@@ -20,8 +20,13 @@ final class DuoduoClient {
             <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-eval'">
             <body></body>
             """
-            view.loadHTMLString(html, baseURL: URL(string: "https://mdkd.pinduoduo.com/weixin/package"))
-            for _ in 0..<100 where view.isLoading { try await Task.sleep(for: .milliseconds(50)) }
+            view.loadHTMLString(
+                html,
+                baseURL: URL(string: "https://mdkd.pinduoduo.com/weixin/package")
+            )
+            for _ in 0 ..< 100 where view.isLoading {
+                try await Task.sleep(for: .milliseconds(50))
+            }
             guard !view.isLoading else { throw ParcelFailure.invalid }
             engine = view
         }
@@ -30,14 +35,19 @@ final class DuoduoClient {
             else { throw ParcelFailure.invalid }
             return try String(contentsOf: url, encoding: .utf8)
         }
-        let script = """
+        let script = try """
         const shim = {exports:{}}, client = {exports:{}};
-        (function(e,t){ \(try module("8oxB")) })(shim.exports, shim);
-        (\(try module("fbeZ").dropFirst(5)))(client, client.exports, () => shim.exports);
+        (function(e,t){ \(module("8oxB")) })(shim.exports, shim);
+        (\(module("fbeZ").dropFirst(5)))(client, client.exports, () => shim.exports);
         const sdk = new client.exports({serverTime:time});
         return await Promise.race([sdk.messagePackSync(), new Promise(resolve => setTimeout(()=>resolve(null),8000))]);
         """
-        let value = try await view.callAsyncJavaScript(script, arguments: ["time": time], in: nil, contentWorld: .page)
+        let value = try await view.callAsyncJavaScript(
+            script,
+            arguments: ["time": time],
+            in: nil,
+            contentWorld: .page
+        )
         guard let value = value as? String, !value.isEmpty else { throw ParcelFailure.invalid }
         return value
     }
@@ -76,9 +86,12 @@ final class DuoduoClient {
 
     func login(phone: String, sms: String? = nil) async throws -> ParcelAccount? {
         var body: JSONMap = ["mobile": phone, "add_cookie": true, "support_enhance_type": 6,
-                            "login_app_id": 155, "country_id": 1, "tel_code": 86]
+                             "login_app_id": 155, "country_id": 1, "tel_code": 86]
         body["code"] = sms
-        let json = try await call(sms == nil ? "sigerus/mobile/code/request" : "sigerus/login_mobile", body: body)
+        let json = try await call(
+            sms == nil ? "sigerus/mobile/code/request" : "sigerus/login_mobile",
+            body: body
+        )
         guard json.flag("success") != false else { throw ParcelFailure.verification }
         guard sms != nil else { return nil }
         let token = json.text("access_token")
@@ -90,16 +103,21 @@ final class DuoduoClient {
         var rows: [Parcel] = []
         var failure: Error?
         do {
-            let station = try await call("express_trackbox/station/package", token: token, body: ["entry_source": "WX"])
+            let station = try await call(
+                "express_trackbox/station/package",
+                token: token,
+                body: ["entry_source": "WX"]
+            )
             rows += ParcelDecoder.duoduo(station)
         } catch { failure = error }
         try await Task.sleep(for: .milliseconds(800))
         do {
-            for page in 0..<5 {
+            for page in 0 ..< 5 {
                 if page > 0 { try await Task.sleep(for: .seconds(2)) }
                 let data = try await call("express_trackbox/list", token: token, body: [
-                    "offset": page * 20, "count": 20, "channel": "express", "entry_source": "assistant_search",
-                    "status_type": 0, "query_type": 0
+                    "offset": page * 20, "count": 20, "channel": "express",
+                    "entry_source": "assistant_search",
+                    "status_type": 0, "query_type": 0,
                 ])
                 rows += ParcelDecoder.duoduo(data)
                 if data.rows("track_info_list").count < 20 { break }

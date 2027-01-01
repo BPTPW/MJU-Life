@@ -1,5 +1,5 @@
-import SwiftUI
 import CoreImage.CIFilterBuiltins
+import SwiftUI
 
 extension ParcelIdentity {
     @MainActor func render() throws -> UIImage {
@@ -49,9 +49,11 @@ struct ParcelIdentityView: View {
                             Button {
                                 withAnimation(.campus(reduceMotion)) { selected = platform }
                             } label: {
-                                Text(platform.rawValue).font(.subheadline.bold())
+                                Text(platform.rawValue)
+                                    .font(.subheadline.bold())
                                     .foregroundStyle(active ? titleColor : Color.ink)
-                                    .padding(.horizontal, 12).frame(minHeight: 44)
+                                    .padding(.horizontal, 12)
+                                    .frame(minHeight: 44)
                                     .glassEffect(.regular.tint(active ? tint : nil).interactive(),
                                                  in: .capsule)
                             }
@@ -60,7 +62,8 @@ struct ParcelIdentityView: View {
                             .accessibilityIdentifier("identity-" + platform.rawValue)
                         }
                     }
-                    .padding(.horizontal, 18).padding(.vertical, 6)
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 6)
                 }
                 .scrollIndicators(.hidden)
                 if let account = store.accounts[selected] {
@@ -71,7 +74,10 @@ struct ParcelIdentityView: View {
                         .padding(.horizontal, 22)
                 } else {
                     ContentUnavailableView {
-                        Label("尚未绑定\(selected.accountName)账号", systemImage: "person.crop.circle.badge.plus")
+                        Label(
+                            "尚未绑定\(selected.accountName)账号",
+                            systemImage: "person.crop.circle.badge.plus"
+                        )
                     } description: {
                         Text("绑定后可查看\(selected.rawValue)身份码。")
                     } actions: {
@@ -122,7 +128,8 @@ private final class IdentityDisplay {
                 do {
                     let identity = try await store.identity(platform)
                     try Task.checkCancellation()
-                    guard (identity.expires ?? .distantFuture) > Date() else { throw ParcelFailure.invalid }
+                    guard (identity.expires ?? .distantFuture) > Date()
+                    else { throw ParcelFailure.invalid }
                     image = try identity.render()
                     expires = identity.expires
                 } catch {
@@ -190,7 +197,9 @@ private struct IdentityPanel: View {
         if phase != .active {
             Image(systemName: "lock.fill").font(.largeTitle)
         } else if display.platform == platform, let image = display.image {
-            Image(uiImage: image).interpolation(.none).resizable()
+            Image(uiImage: image)
+                .interpolation(.none)
+                .resizable()
                 .aspectRatio(contentMode: .fit)
                 .padding(platform == .cainiao ? 30 : 10)
                 .background(.white, in: .rect(cornerRadius: 18))
@@ -210,7 +219,8 @@ private struct IdentityPanel: View {
                 TimelineView(.periodic(from: .now, by: 1)) { tick in
                     let seconds = max(0, Int(ceil(expires.timeIntervalSince(tick.date))))
                     Text("\(seconds) 秒后自动刷新")
-                        .monospacedDigit().contentTransition(.numericText(countsDown: true))
+                        .monospacedDigit()
+                        .contentTransition(.numericText(countsDown: true))
                         .animation(.campus(reduceMotion), value: seconds)
                 }
             } else { Text("长期有效") }
@@ -227,9 +237,13 @@ private struct IdentityPanel: View {
                 id: expanded ? "closeIdentity" : "expandIdentity", action: toggle)
     }
 
-    private func control(_ title: String, symbol: String, id: String, action: @escaping () -> Void) -> some View {
+    private func control(_ title: String, symbol: String, id: String,
+                         action: @escaping () -> Void) -> some View
+    {
         Button(action: action) {
-            Image(systemName: symbol).font(.headline).frame(width: 44, height: 44)
+            Image(systemName: symbol)
+                .font(.headline)
+                .frame(width: 44, height: 44)
                 .glassEffect(.clear.interactive(), in: .circle)
         }
         .buttonStyle(.plain)
@@ -239,18 +253,26 @@ private struct IdentityPanel: View {
 }
 
 #if DEBUG
-#Preview("身份码") {
-    @Previewable @State var selected = ParcelPlatform.cainiao
-    ParcelIdentityView(store: .example(), bind: {}, selected: $selected)
-}
-#Preview("驿收发 · 深色") {
-    @Previewable @State var selected = ParcelPlatform.sf
-    ParcelIdentityView(store: .example(), bind: {}, selected: $selected)
-        .background(Color.canvas)
-        .preferredColorScheme(.dark)
-}
-#Preview("身份码面板") {
-    IdentityPanel(platform: .sf, preview: "•••• 3022", display: IdentityDisplay(), expanded: false) {}
-        .environment(ParcelStore.example()).padding()
-}
+    #Preview("身份码") {
+        @Previewable @State var selected = ParcelPlatform.cainiao
+        ParcelIdentityView(store: .example(), bind: {}, selected: $selected)
+    }
+
+    #Preview("驿收发 · 深色") {
+        @Previewable @State var selected = ParcelPlatform.sf
+        ParcelIdentityView(store: .example(), bind: {}, selected: $selected)
+            .background(Color.canvas)
+            .preferredColorScheme(.dark)
+    }
+
+    #Preview("身份码面板") {
+        IdentityPanel(
+            platform: .sf,
+            preview: "•••• 3022",
+            display: IdentityDisplay(),
+            expanded: false
+        ) {}
+            .environment(ParcelStore.example())
+            .padding()
+    }
 #endif

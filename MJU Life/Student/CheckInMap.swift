@@ -8,7 +8,7 @@ struct CheckInMap: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var position: MapCameraPosition = .region(
         MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: 26.056, longitude: 119.202),
-                           latitudinalMeters: 12_000, longitudinalMeters: 12_000)
+                           latitudinalMeters: 12000, longitudinalMeters: 12000)
     )
 
     var body: some View {
@@ -27,7 +27,10 @@ struct CheckInMap: View {
             }
             if let location {
                 if isExample {
-                    Annotation("我的位置", coordinate: CheckInCoordinate.schoolCoordinate(forGPS: location.coordinate)) {
+                    Annotation(
+                        "我的位置",
+                        coordinate: CheckInCoordinate.schoolCoordinate(forGPS: location.coordinate)
+                    ) {
                         Circle()
                             .fill(Color.cobalt)
                             .frame(width: 17, height: 17)
@@ -66,7 +69,11 @@ struct CheckInMap: View {
     private func showLocation() {
         guard let location else { return }
         let center = CheckInCoordinate.schoolCoordinate(forGPS: location.coordinate)
-        let region = MKCoordinateRegion(center: center, latitudinalMeters: 600, longitudinalMeters: 600)
+        let region = MKCoordinateRegion(
+            center: center,
+            latitudinalMeters: 600,
+            longitudinalMeters: 600
+        )
         position = isExample ? .region(region) : .userLocation(fallback: .region(region))
     }
 
@@ -74,7 +81,7 @@ struct CheckInMap: View {
         guard let fittedBounds else { return }
         withAnimation(.campus(reduceMotion)) {
             position = .rect(MKMapRect(x: fittedBounds.minX, y: fittedBounds.minY,
-                                      width: fittedBounds.width, height: fittedBounds.height))
+                                       width: fittedBounds.width, height: fittedBounds.height))
         }
     }
 
@@ -97,9 +104,10 @@ struct CheckInMap: View {
 }
 
 #if DEBUG
-#Preview {
-    CheckInMap(areas: CheckInTask.example(requiresPhoto: false).areas,
-               location: CheckInTask.exampleLocation, isExample: true)
-        .frame(height: 390).padding()
-}
+    #Preview {
+        CheckInMap(areas: CheckInTask.example(requiresPhoto: false).areas,
+                   location: CheckInTask.exampleLocation, isExample: true)
+            .frame(height: 390)
+            .padding()
+    }
 #endif

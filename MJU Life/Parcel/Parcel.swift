@@ -53,8 +53,17 @@ nonisolated struct Parcel: Identifiable, Sendable {
                 row.tracking = row.tracking.trimmingCharacters(in: .whitespacesAndNewlines)
                 let key = row.tracking.uppercased()
                 if let index = indices[key] {
-                    for field in [\Self.code, \.courier, \.station, \.address, \.image, \.goods, \.arrived]
-                        where result[index][keyPath: field].isEmpty {
+                    for field in [
+                        \Self.code,
+                        \.courier,
+                        \.station,
+                        \.address,
+                        \.image,
+                        \.goods,
+                        \.arrived,
+                    ]
+                        where result[index][keyPath: field].isEmpty
+                    {
                         result[index][keyPath: field] = row[keyPath: field]
                     }
                 } else {
@@ -73,7 +82,11 @@ nonisolated struct ParcelIdentity: Sendable {
     let content: String
     let expires: Date?
 
-    init(_ format: Format, _ content: String, expires: Date? = Date.now.addingTimeInterval(180)) throws {
+    init(
+        _ format: Format,
+        _ content: String,
+        expires: Date? = Date.now.addingTimeInterval(180)
+    ) throws {
         guard !content.isEmpty else { throw ParcelFailure.invalid }
         self.format = format
         self.content = content

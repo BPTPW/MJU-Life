@@ -1,5 +1,5 @@
-import SwiftUI
 import BackgroundTasks
+import SwiftUI
 import UserNotifications
 
 @main

@@ -22,7 +22,9 @@ struct AccountPage: View {
                 Section("已绑定") {
                     Text(phone)
                     if let summary {
-                        ForEach(summary.fields.filter { !$0.isEmpty }.enumerated(), id: \.offset) { _, text in
+                        ForEach(summary.fields.filter { !$0.isEmpty }.enumerated(),
+                                id: \.offset)
+                        { _, text in
                             Text(text)
                         }
                     }
@@ -41,17 +43,21 @@ struct AccountPage: View {
                 }
             } else {
                 Section("绑定本人账户") {
-                    TextField("手机号", text: $phone).keyboardType(.numberPad)
+                    TextField("手机号", text: $phone)
+                        .keyboardType(.numberPad)
                         .onChange(of: phone) { sent = false }
                     if water {
                         TextField("直饮水会员 UID", text: $secret).keyboardType(.numberPad)
                         Text("亚都使用明文 HTTP 查询，请在可信网络下操作。UID 与水卡档案编号不同。")
-                            .font(.footnote).foregroundStyle(.secondary)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     } else {
                         Picker("登录方式", selection: $sms) {
                             Text("密码").tag(false)
                             Text("短信").tag(true)
-                        }.pickerStyle(.segmented).onChange(of: sms) { secret = "" }
+                        }
+                        .pickerStyle(.segmented)
+                        .onChange(of: sms) { secret = "" }
                         HStack {
                             TextField("图形验证码", text: $captcha).textInputAutocapitalization(.never)
                             Button {
@@ -59,7 +65,8 @@ struct AccountPage: View {
                             } label: {
                                 if let image {
                                     Image(uiImage: image).resizable().scaledToFit().frame(
-                                        width: 110, height: 44)
+                                        width: 110, height: 44
+                                    )
                                 } else {
                                     Text("获取图片")
                                 }
@@ -69,13 +76,22 @@ struct AccountPage: View {
                             Button(sent ? "重新发送" : "发送短信验证码") {
                                 Task {
                                     await perform {
-                                        try await api.sendCode(phone: phone, uuid: uuid, captcha: captcha)
+                                        try await api.sendCode(
+                                            phone: phone,
+                                            uuid: uuid,
+                                            captcha: captcha
+                                        )
                                         sent = true
                                     }
                                 }
-                            }.disabled(life.ephemeral || phone.count != 11 || captcha.isEmpty || image == nil)
-                            TextField("短信验证码", text: $secret).textContentType(.oneTimeCode).keyboardType(
-                                .numberPad)
+                            }
+                            .disabled(life.ephemeral || phone.count != 11 || captcha
+                                .isEmpty || image == nil)
+                            TextField("短信验证码", text: $secret)
+                                .textContentType(.oneTimeCode)
+                                .keyboardType(
+                                    .numberPad
+                                )
                         } else {
                             SecureField("小依密码", text: $secret)
                         }
@@ -120,7 +136,7 @@ struct AccountPage: View {
         captcha = ""
         sent = false
         image = nil
-        image = UIImage(data: try await api.challenge(uuid))
+        image = try UIImage(data: await api.challenge(uuid))
         if image == nil { throw CampusError.malformed("请重新获取图形验证码。") }
     }
 
@@ -142,7 +158,8 @@ struct AccountPage: View {
             if !water {
                 binding = try await api.signIn(
                     binding, uuid: uuid, captcha: captcha,
-                    password: sms ? "" : secret, sms: sms ? secret : "")
+                    password: sms ? "" : secret, sms: sms ? secret : ""
+                )
             }
             defer { secret = "" }
             summary = try await life.account(binding, water: water, new: true)

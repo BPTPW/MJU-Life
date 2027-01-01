@@ -32,7 +32,9 @@ struct ApplicationInput: View {
                                 }
                                 if on { keys.append(choice.id) }
                                 value = keys.joined(separator: ",")
-                            }))
+                            }
+                        )
+                    )
                 }
             }
         } else if !field.choices.isEmpty {
@@ -55,7 +57,8 @@ struct ApplicationInput: View {
                 TextField("请输入", text: $value, axis: .vertical)
                     .keyboardType(field.emergency == "phone" ? .phonePad : .default)
                 if ["请假事由", "备注"].contains(field.label) {
-                    Text("\(value.count) / 500").font(.caption.monospacedDigit())
+                    Text("\(value.count) / 500")
+                        .font(.caption.monospacedDigit())
                         .foregroundStyle(value.count > 500 ? Color.red : .muted)
                         .frame(maxWidth: .infinity, alignment: .trailing)
                 }
@@ -65,7 +68,8 @@ struct ApplicationInput: View {
 
     private func levelName(_ index: Int) -> String {
         let regions = ["省份", "城市", "区县", "乡镇或街道"]
-        return field.label == "离校去向" && regions.indices.contains(index) ? regions[index] : "第\(index + 1)级"
+        return field.label == "离校去向" && regions.indices
+            .contains(index) ? regions[index] : "第\(index + 1)级"
     }
 
     private func pathBinding(_ index: Int) -> Binding<String> {
@@ -78,7 +82,8 @@ struct ApplicationInput: View {
                 var path = Array(value.split(separator: ",").prefix(index).map(String.init))
                 if !code.isEmpty { path.append(code) }
                 value = path.joined(separator: ",")
-            })
+            }
+        )
     }
 
     private func dateInput(_ index: Int) -> some View {
@@ -93,11 +98,16 @@ struct ApplicationInput: View {
             },
             set: { input in
                 var parts = value.components(separatedBy: "~")
-                while parts.count <= index { parts.append("") }
-                let rounded = CampusCalendar.calendar.dateInterval(of: .minute, for: input)?.start ?? input
+                while parts.count <= index {
+                    parts.append("")
+                }
+                let rounded = CampusCalendar.calendar
+                    .dateInterval(of: .minute, for: input)?
+                    .start ?? input
                 parts[index] = format.string(from: rounded)
                 value = parts.joined(separator: "~")
-            })
+            }
+        )
         return DatePicker(
             field.isRange ? (index == 0 ? "开始" : "结束") : (date ? "日期" : "时间"),
             selection: selection,

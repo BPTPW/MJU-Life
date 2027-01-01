@@ -19,7 +19,10 @@ actor AcademicClient {
         var login: URL {
             guard self == .student else { return CampusHTTP.login }
             let entry = base.appending(path: "teacher/xtgl/index/check.zf")
-            return CampusHTTP.url(CampusHTTP.auth.appending(path: "login"), query: [("service", entry.absoluteString)])
+            return CampusHTTP.url(
+                CampusHTTP.auth.appending(path: "login"),
+                query: [("service", entry.absoluteString)]
+            )
         }
     }
 
@@ -145,7 +148,8 @@ actor AcademicClient {
     func studentData(_ path: String, query: [(String, String)] = [],
                      form: [(String, String)]? = nil, json: Data? = nil,
                      multipart: (boundary: String, body: Data)? = nil,
-                     allowBusinessError: Bool = false) async throws -> JSONMap {
+                     allowBusinessError: Bool = false) async throws -> JSONMap
+    {
         guard portal == .student else { throw CampusError.unsafeAddress }
         let base = CampusHTTP.student
         guard let endpoint = URL(string: path, relativeTo: base)?.absoluteURL,
@@ -156,14 +160,16 @@ actor AcademicClient {
         if let body = json ?? multipart?.body {
             request.httpMethod = "POST"
             request.httpBody = body
-            let contentType = multipart.map { "multipart/form-data; boundary=\($0.boundary)" } ?? "application/json"
+            let contentType = multipart
+                .map { "multipart/form-data; boundary=\($0.boundary)" } ?? "application/json"
             request.setValue(contentType, forHTTPHeaderField: "Content-Type")
             request.setValue("https://xgxt.mju.edu.cn", forHTTPHeaderField: "Origin")
         }
         let root = try CampusHTTP.json(await fetch(request).body)
         if root.text("code") == "-3" { throw CampusError.expired }
         guard root.text("code") == "0" || allowBusinessError else {
-            throw CampusError.malformed(root.text("msg").isEmpty ? "学工系统暂时无法完成此操作。" : root.text("msg"))
+            throw CampusError
+                .malformed(root.text("msg").isEmpty ? "学工系统暂时无法完成此操作。" : root.text("msg"))
         }
         return root
     }
@@ -205,7 +211,10 @@ actor AcademicClient {
             if [301, 302, 303, 307, 308].contains(reply.status), let location = reply.location,
                let next = URL(string: location, relativeTo: url)?.absoluteURL
             {
-                if request.httpBody != nil, [307, 308].contains(reply.status) || (!authentication && portal == .student) { throw CampusError.unsafeAddress }
+                if request.httpBody != nil,
+                   [307, 308]
+                   .contains(reply.status) ||
+                   (!authentication && portal == .student) { throw CampusError.unsafeAddress }
                 request = CampusHTTP.request(next)
                 continue
             }

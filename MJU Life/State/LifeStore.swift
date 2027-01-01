@@ -62,7 +62,8 @@ final class LifeStore {
     }
 
     func binding(water: Bool) async throws -> AccountBinding? {
-        guard !ephemeral, let data = try await vault.data(for: water ? .water : .xiaoyi) else { return nil }
+        guard !ephemeral,
+              let data = try await vault.data(for: water ? .water : .xiaoyi) else { return nil }
         return try JSONDecoder().decode(AccountBinding.self, from: data)
     }
 
@@ -90,7 +91,9 @@ final class LifeStore {
         } catch { return false }
     }
 
-    func account(_ binding: AccountBinding, water: Bool, new: Bool = false) async throws -> AccountSummary {
+    func account(_ binding: AccountBinding, water: Bool,
+                 new: Bool = false) async throws -> AccountSummary
+    {
         guard !ephemeral else { throw CampusError.localStorage }
         if water {
             let summary = try await services.waterAccount(binding)
@@ -99,7 +102,9 @@ final class LifeStore {
         }
         let active = new ? binding : try await services.signIn(binding)
         try Task.checkCancellation()
-        if !new, try await self.binding(water: false)?.secret != binding.secret { throw CancellationError() }
+        if !new,
+           try await self.binding(water: false)?.secret != binding
+           .secret { throw CancellationError() }
         if new {
             let summary = try await services.laundryAccount(active)
             try Task.checkCancellation()
@@ -109,7 +114,9 @@ final class LifeStore {
         }
         try await vault.save(JSONEncoder().encode(active), for: .xiaoyi)
         let summary = try await services.laundryAccount(active)
-        if let runs = summary.running, try await self.binding(water: false)?.secret == active.secret {
+        if let runs = summary.running,
+           try await self.binding(water: false)?.secret == active.secret
+        {
             replaceLaundry(runs)
         }
         return summary
@@ -135,7 +142,11 @@ final class LifeStore {
         do {
             let reading = try await services.power(for: room)
             if !ephemeral && archive.power == nil {
-                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge])
+                _ = try? await UNUserNotificationCenter.current().requestAuthorization(options: [
+                    .alert,
+                    .sound,
+                    .badge,
+                ])
             }
             archive.power = reading
             inbox?.power(archive.power)

@@ -12,24 +12,33 @@ struct MessageList: View {
         let inbox = academic.inbox
         let rows = inbox.messages.filter { selected == "全部" || $0.category.rawValue == selected }
         let tabs = CampusTabs(
-            labels: ["全部"] + CampusMessage.Category.allCases.map(\.rawValue), value: $selected)
+            labels: ["全部"] + CampusMessage.Category.allCases.map(\.rawValue), value: $selected
+        )
         VStack(alignment: .leading, spacing: 4) {
             ViewThatFits(in: .horizontal) {
                 tabs.fixedSize()
                 ScrollView(.horizontal) { tabs }.scrollIndicators(.hidden)
-            }.frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 12)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 12)
             ScrollView {
                 LazyVStack(spacing: 12) {
                     if let error = inbox.error ?? academic.updates.failure {
                         Notice(text: error, symbol: "exclamationmark.triangle")
                     }
                     if rows.isEmpty {
-                        ContentUnavailableView("暂无消息", systemImage: "tray", description: Text("下拉刷新校园数据"))
+                        ContentUnavailableView(
+                            "暂无消息",
+                            systemImage: "tray",
+                            description: Text("下拉刷新校园数据")
+                        )
                     }
                     ForEach(rows) { item in
                         MessageCard(message: item, highlighted: highlighted.contains(item.id))
                     }
-                }.padding(18).animation(.campus(reduce), value: selected)
+                }
+                .padding(18)
+                .animation(.campus(reduce), value: selected)
             }
             .refreshable { await academic.updates.refresh(academic, life, source: .messages) }
         }
@@ -71,16 +80,24 @@ struct MessageCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack {
-                Text(message.category.rawValue).font(.caption.bold())
-                    .padding(.horizontal, 10).padding(.vertical, 5)
-                    .foregroundStyle(swatch.ink).background(swatch.fill, in: Capsule())
+                Text(message.category.rawValue)
+                    .font(.caption.bold())
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 5)
+                    .foregroundStyle(swatch.ink)
+                    .background(swatch.fill, in: Capsule())
                 Spacer()
                 if message.date != .distantPast {
                     Text(message.date, format: .dateTime.month().day().hour().minute())
-                        .font(.caption).foregroundStyle(Color.muted)
+                        .font(.caption)
+                        .foregroundStyle(Color.muted)
                 }
                 if highlighted || message.unread {
-                    Circle().fill(.red).frame(width: 9, height: 9).accessibilityLabel("新消息").accessibilityIdentifier("newMessageDot")
+                    Circle()
+                        .fill(.red)
+                        .frame(width: 9, height: 9)
+                        .accessibilityLabel("新消息")
+                        .accessibilityIdentifier("newMessageDot")
                 }
             }
             Text(message.title).font(.headline).foregroundStyle(Color.ink)
@@ -89,14 +106,20 @@ struct MessageCard: View {
             }
         }
         .multilineTextAlignment(.leading)
-        .padding(17).campusCard().contentShape(.rect)
+        .padding(17)
+        .campusCard()
+        .contentShape(.rect)
     }
 }
 
 #if DEBUG
     #Preview { NavigationStack { MessageList() }.exampleEnvironment() }
     #Preview {
-        MessageCard(message: CampusMessage(category: .power, title: "电量预警", body: "宿舍剩余 28 度，请及时充值。"))
-            .padding()
+        MessageCard(message: CampusMessage(
+            category: .power,
+            title: "电量预警",
+            body: "宿舍剩余 28 度，请及时充值。"
+        ))
+        .padding()
     }
 #endif
