@@ -213,8 +213,8 @@ actor AcademicClient {
             {
                 if request.httpBody != nil,
                    [307, 308]
-                   .contains(reply.status) ||
-                   (!authentication && portal == .student) { throw CampusError.unsafeAddress }
+                       .contains(reply.status) ||
+                       (!authentication && portal == .student) { throw CampusError.unsafeAddress }
                 request = CampusHTTP.request(next)
                 continue
             }

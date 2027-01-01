@@ -64,7 +64,7 @@ extension ParcelClient {
                                       data: #"{"stationType":"XY","pageNo":\#(page),"pageSize":10}"#)
             let batch = ParcelDecoder.cainiaoPage(data)
             let keys = batch.parcels.map { $0.tracking + "|" + $0.code }
-            if !keys.isEmpty && keys == previous && keys
+            if !keys.isEmpty, keys == previous, keys
                 .allSatisfy({ !$0.hasPrefix("|") }) { break }
             result += batch.parcels
             if batch.count == 0 || data.flag("hasMore") == false ||

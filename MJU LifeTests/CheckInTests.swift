@@ -1,18 +1,18 @@
 import CoreLocation
 import Foundation
-import Testing
 @testable import MJU_Life
+import Testing
 
 struct CheckInTests {
     @Test func schoolCoordinatesAlignWithLiveLocation() throws {
         let campus = CLLocation(latitude: 26.05672, longitude: 119.19794)
         let outside = CLLocation(latitude: 26.055, longitude: 119.193)
         let circle = try #require(CheckInArea([
-            "xqfs": "1", "qdfw": "100", "jtdz": #"{"lat":26.053557,"lng":119.202691}"#
+            "xqfs": "1", "qdfw": "100", "jtdz": #"{"lat":26.053557,"lng":119.202691}"#,
         ]))
         let polygon = try #require(CheckInArea([
             "xqfs": "2",
-            "jtdz": #"[{"lat":26.0530,"lng":119.2021},{"lat":26.0542,"lng":119.2021},{"lat":26.0542,"lng":119.2033},{"lat":26.0530,"lng":119.2033}]"#
+            "jtdz": #"[{"lat":26.0530,"lng":119.2021},{"lat":26.0542,"lng":119.2021},{"lat":26.0542,"lng":119.2033},{"lat":26.0530,"lng":119.2033}]"#,
         ]))
         let insidePoint = CheckInCoordinate.schoolCoordinate(forGPS: campus.coordinate)
         let outsidePoint = CheckInCoordinate.schoolCoordinate(forGPS: outside.coordinate)
@@ -26,12 +26,12 @@ struct CheckInTests {
 
     @Test func mapUsesSchoolCoordinatesWithoutShiftingBoundaries() throws {
         let circle = try #require(CheckInArea([
-            "xqfs": "1", "qdfw": "100", "jtdz": ["lat": 26.053557, "lng": 119.202691]
+            "xqfs": "1", "qdfw": "100", "jtdz": ["lat": 26.053557, "lng": 119.202691],
         ]))
         let polygon = try #require(CheckInArea([
             "xqfs": "2",
             "jtdz": [["lat": 26.0530, "lng": 119.2021], ["lat": 26.0542, "lng": 119.2021],
-                     ["lat": 26.0542, "lng": 119.2033]]
+                     ["lat": 26.0542, "lng": 119.2033]],
         ]))
         guard case let .circle(center, _) = circle, case let .polygon(vertices) = polygon else {
             Issue.record("Expected a circle and a polygon.")
@@ -101,7 +101,7 @@ private actor CheckInTransport: HTTPTransport {
         case "upload.zf":
             #expect(request.httpMethod == "POST")
             #expect(request.value(forHTTPHeaderField: "Content-Type")?.hasPrefix("multipart/form-data; boundary=") == true)
-            let body = String(decoding: try #require(request.httpBody), as: UTF8.self)
+            let body = try String(decoding: #require(request.httpBody), as: UTF8.self)
             #expect(body.contains(#"name="file"; filename="check-in.jpg""#))
             #expect(body.contains("sample-photo"))
             writes.append("upload.zf")

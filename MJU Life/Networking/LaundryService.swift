@@ -67,10 +67,10 @@ extension CampusServices {
         let row = (root["data"] as? JSONMap) ?? (root["Data"] as? JSONMap) ?? root
         let id = row.text("MachineSn", "machineSn")
         guard id.isEmpty || id == serial, let state = Int(row.text(
-            "MachineStatus",
-            "machineStatus"
-        )),
-            let online = row.flag("IsOnlineMachine") ?? row.flag("isOnlineMachine")
+                  "MachineStatus",
+                  "machineStatus"
+              )),
+              let online = row.flag("IsOnlineMachine") ?? row.flag("isOnlineMachine")
         else {
             throw CampusError.malformed("服务未返回所选设备的状态。")
         }

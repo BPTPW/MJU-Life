@@ -35,7 +35,7 @@ nonisolated extension StudentField {
         }
 
         func path(to leaf: String) -> [String]? {
-            if children.isEmpty && id == leaf { return [id] }
+            if children.isEmpty, id == leaf { return [id] }
             for child in children {
                 if let path = child.path(to: leaf) { return [id] + path }
             }

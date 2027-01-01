@@ -104,7 +104,7 @@ final class LifeStore {
         try Task.checkCancellation()
         if !new,
            try await self.binding(water: false)?.secret != binding
-           .secret { throw CancellationError() }
+               .secret { throw CancellationError() }
         if new {
             let summary = try await services.laundryAccount(active)
             try Task.checkCancellation()

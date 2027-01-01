@@ -1,7 +1,6 @@
 import Foundation
-import Testing
-
 @testable import MJU_Life
+import Testing
 
 struct CampusUpdatesTests {
     let term = Term(year: 2026, semester: .autumn)
@@ -11,8 +10,9 @@ struct CampusUpdatesTests {
             AcademicSchedule(
                 term: term, fetchedAt: .now,
                 courses: [
-                    Course(title: "物理", slot: CourseSlot(weekday: 2, first: 3, last: 4, weeks: weeks))
-                ])
+                    Course(title: "物理", slot: CourseSlot(weekday: 2, first: 3, last: 4, weeks: weeks)),
+                ]
+            )
         }
         let rows = ScheduleChanges.messages(from: schedule([5, 9, 2, 1]), to: schedule([9, 4, 3]))
         #expect(rows.count == 3)
@@ -34,7 +34,8 @@ struct CampusUpdatesTests {
         updated.seat = "15"
         let changes = ScheduleChanges.messages(
             from: .init(term: term, fetchedAt: .now, exams: [a, b]),
-            to: .init(term: term, fetchedAt: .now, exams: [updated, c]))
+            to: .init(term: term, fetchedAt: .now, exams: [updated, c])
+        )
         #expect(changes.map(\.title) == ["考试调整 · 考试A", "考试移除 · 考试B", "新增考试 · 考试C"])
         let grade = try Grade(["kcbmc": "体育", "zscj": "通过", "xf": 2])
         #expect(grade.score == "通过" && grade.credits == "2")
@@ -88,7 +89,7 @@ struct CampusUpdatesTests {
     @MainActor @Test func refreshIntervalsMigrateAndStayIndependent() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: directory) }
-        let now = Date(timeIntervalSinceReferenceDate: 1_000)
+        let now = Date(timeIntervalSinceReferenceDate: 1000)
         struct LegacyInbox: Codable, Sendable {
             var owner = "sample"
             var messages: [CampusMessage] = []
@@ -166,7 +167,8 @@ private actor ServiceTransport: HTTPTransport {
             #expect(url.query?.contains("check.zf") == true)
             return .init(
                 url: url, status: 302, body: Data(),
-                location: CampusHTTP.student.appending(path: "teacher/xtgl/index/check.zf").absoluteString)
+                location: CampusHTTP.student.appending(path: "teacher/xtgl/index/check.zf").absoluteString
+            )
         case "check.zf": return ok("ok")
         case "getCurrentUser.zf": return ok(#"{"code":0,"data":{"yhm":"sample"}}"#)
         case "list.zf":
@@ -180,7 +182,8 @@ private actor ServiceTransport: HTTPTransport {
                 )
             }
             return ok(
-                #"{"code":0,"data":{"rows":[{"ID":"b","CREATE_TIME":"2026-02-01","FLOW_STATUS":"finish"}]}}"#)
+                #"{"code":0,"data":{"rows":[{"ID":"b","CREATE_TIME":"2026-02-01","FLOW_STATUS":"finish"}]}}"#
+            )
         case "qjsq.zf" where url.path.contains("bizDef"):
             return ok(#"{"code":0,"data":{"formCode":"qjsq"}}"#)
         case "default.zf":
@@ -203,7 +206,8 @@ private actor ServiceTransport: HTTPTransport {
             return ok(#"{"success":1,"rsObj":{"status":"02","leftMinutes":"20"}}"#)
         case "getRecharges", "getLogs":
             return ok(
-                matched ? #"{"data":[{"uid":"11","mobile":"example","school":"校园"}]}"# : #"{"data":[]}"#)
+                matched ? #"{"data":[{"uid":"11","mobile":"example","school":"校园"}]}"# : #"{"data":[]}"#
+            )
         case "walletLogs": return ok(#"{"data":[{"money":0.2,"balance":8.8}]}"#)
         default: throw URLError(.badServerResponse)
         }
@@ -269,8 +273,9 @@ extension CampusUpdatesTests {
     }
 }
 
+@MainActor
 extension CampusUpdatesTests {
-    @MainActor @Test func cacheReopensPerServiceAndOwner() throws {
+    @Test func cacheReopensPerServiceAndOwner() throws {
         let directory = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: directory) }
@@ -301,7 +306,7 @@ extension CampusUpdatesTests {
 extension CampusUpdatesTests {
     @Test func nativeDeparturePaths() throws {
         let tree: [JSONMap] = [
-            ["value": "p", "label": "省", "children": [["value": "c", "label": "市"]]]
+            ["value": "p", "label": "省", "children": [["value": "c", "label": "市"]]],
         ]
         for code in ["area", "province|city", "last"] {
             let fields: [JSONMap] = [
@@ -310,7 +315,7 @@ extension CampusUpdatesTests {
                  "editType": code == "last" ? "custom" : "cascader", "customCode": "cascaderLast|test",
                  "options": ["options": tree]],
                 ["fieldCode": "from", "fieldName": "离校时间", "editType": "date"],
-                ["fieldCode": "to", "fieldName": "预计返校日期", "editType": "date"]
+                ["fieldCode": "to", "fieldName": "预计返校日期", "editType": "date"],
             ]
             let form = try StudentForm(["groupFields": [["fields": fields]],
                                         "saveUrl": "/bizFlow/apply/lxqxdj.zf"], service: .vacation)
@@ -331,6 +336,6 @@ extension CampusUpdatesTests {
     @Test func dateRangeStartsInCampusTime() {
         let field = StudentField(["fieldCode": "from|to", "editType": "datetimerange"])
         #expect(field.defaultDateValue(now: Date(timeIntervalSince1970: 25)) ==
-                "1970-01-01 08:00:00~1970-01-01 09:00:00")
+            "1970-01-01 08:00:00~1970-01-01 09:00:00")
     }
 }

@@ -27,97 +27,99 @@ final class MJU_LifeUITests: XCTestCase {
     }
 
     #if DEBUG
-    func testReturnCheckInShowsMapWhileLoadingAndPullsToRefresh() {
-        start(demo: true, extraArguments: ["--ui-test-check-in-loading"])
-        app.tabBars.buttons["学工"].tap()
-        tap("service-返校打卡")
-
-        let placeholder = app.descendants(matching: .any)["checkInLoading"].firstMatch
-        let map = app.descendants(matching: .any)["checkInMap"].firstMatch
-        let title = app.staticTexts["闽江学院返校打卡"]
-
-        XCTAssertTrue(placeholder.exists)
-        XCTAssertTrue(map.exists)
-        capture("打卡加载占位")
-        XCTAssertTrue(title.waitForExistence(timeout: 6))
-        XCTAssertFalse(app.navigationBars["返校打卡"].buttons["重新读取任务"].exists)
-        capture("加载后的打卡范围")
-        let window = app.descendants(matching: .any)["checkInWindow"].firstMatch
-        let previousWindow = window.label
-
-        // Drag in the scroll view's margin so the map does not interpret the gesture as a pan.
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.28))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.90))
-        start.press(forDuration: 0.05, thenDragTo: end)
-        XCTAssertTrue(title.waitForExistence(timeout: 6))
-        XCTAssertTrue(map.exists)
-        XCTAssertNotEqual(window.label, previousWindow)
-    }
-
-    func testExampleReturnCheckInWithAndWithoutPhoto() {
-        start(demo: true, extraArguments: ["--ui-test-check-in-camera"])
-
-        func selectPhotoMode(_ enabled: Bool) {
-            app.tabBars.buttons["设置"].tap()
-            app.swipeUp()
-            let toggle = app.switches["debugCheckInPhoto"]
-            for _ in 0..<3 where !toggle.isHittable { app.swipeUp() }
-            XCTAssertTrue(toggle.isHittable)
-            if (toggle.value as? String == "1") != enabled {
-                toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).tap()
-            }
-            XCTAssertEqual(toggle.value as? String, enabled ? "1" : "0")
-        }
-
-        func openCheckIn() {
+        func testReturnCheckInShowsMapWhileLoadingAndPullsToRefresh() {
+            start(demo: true, extraArguments: ["--ui-test-check-in-loading"])
             app.tabBars.buttons["学工"].tap()
             tap("service-返校打卡")
-            XCTAssertTrue(app.staticTexts["已在打卡范围内"].waitForExistence(timeout: 8))
+
+            let placeholder = app.descendants(matching: .any)["checkInLoading"].firstMatch
+            let map = app.descendants(matching: .any)["checkInMap"].firstMatch
+            let title = app.staticTexts["闽江学院返校打卡"]
+
+            XCTAssertTrue(placeholder.exists)
+            XCTAssertTrue(map.exists)
+            capture("打卡加载占位")
+            XCTAssertTrue(title.waitForExistence(timeout: 6))
+            XCTAssertFalse(app.navigationBars["返校打卡"].buttons["重新读取任务"].exists)
+            capture("加载后的打卡范围")
+            let window = app.descendants(matching: .any)["checkInWindow"].firstMatch
+            let previousWindow = window.label
+
+            // Drag in the scroll view's margin so the map does not interpret the gesture as a pan.
+            let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.28))
+            let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.02, dy: 0.90))
+            start.press(forDuration: 0.05, thenDragTo: end)
+            XCTAssertTrue(title.waitForExistence(timeout: 6))
+            XCTAssertTrue(map.exists)
+            XCTAssertNotEqual(window.label, previousWindow)
         }
 
-        func closeCheckIn() {
-            app.navigationBars["返校打卡"].buttons.firstMatch.tap()
+        func testExampleReturnCheckInWithAndWithoutPhoto() {
+            start(demo: true, extraArguments: ["--ui-test-check-in-camera"])
+
+            func selectPhotoMode(_ enabled: Bool) {
+                app.tabBars.buttons["设置"].tap()
+                app.swipeUp()
+                let toggle = app.switches["debugCheckInPhoto"]
+                for _ in 0 ..< 3 where !toggle.isHittable {
+                    app.swipeUp()
+                }
+                XCTAssertTrue(toggle.isHittable)
+                if (toggle.value as? String == "1") != enabled {
+                    toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.90, dy: 0.5)).tap()
+                }
+                XCTAssertEqual(toggle.value as? String, enabled ? "1" : "0")
+            }
+
+            func openCheckIn() {
+                app.tabBars.buttons["学工"].tap()
+                tap("service-返校打卡")
+                XCTAssertTrue(app.staticTexts["已在打卡范围内"].waitForExistence(timeout: 8))
+            }
+
+            func closeCheckIn() {
+                app.navigationBars["返校打卡"].buttons.firstMatch.tap()
+            }
+
+            selectPhotoMode(false)
+            openCheckIn()
+            capture("定位打卡")
+            tap("checkInAction")
+            XCTAssertTrue(app.staticTexts["打卡成功"].waitForExistence(timeout: 5))
+            XCTAssertFalse(app.buttons["checkInAction"].isEnabled)
+            capture("打卡成功")
+            closeCheckIn()
+
+            selectPhotoMode(true)
+            openCheckIn()
+            XCTAssertTrue(app.buttons["checkInAction"].label.contains("拍照打卡"))
+            capture("拍照打卡")
+            tap("checkInAction")
+            capture("模拟相机")
+            tap("checkInCapture")
+            XCTAssertTrue(app.staticTexts["打卡成功"].waitForExistence(timeout: 5))
+            closeCheckIn()
+            openCheckIn()
+            XCTAssertTrue(app.buttons["checkInAction"].isEnabled)
+            closeCheckIn()
+            selectPhotoMode(false)
         }
 
-        selectPhotoMode(false)
-        openCheckIn()
-        capture("定位打卡")
-        tap("checkInAction")
-        XCTAssertTrue(app.staticTexts["打卡成功"].waitForExistence(timeout: 5))
-        XCTAssertFalse(app.buttons["checkInAction"].isEnabled)
-        capture("打卡成功")
-        closeCheckIn()
+        func testDebugTimeCanBeAppliedAndRestored() {
+            start(demo: false)
+            app.tabBars.buttons["设置"].tap()
+            let entry = app.buttons["debugTimeSettings"]
+            if !entry.isHittable { app.swipeUp() }
+            tap("debugTimeSettings")
 
-        selectPhotoMode(true)
-        openCheckIn()
-        XCTAssertTrue(app.buttons["checkInAction"].label.contains("拍照打卡"))
-        capture("拍照打卡")
-        tap("checkInAction")
-        capture("模拟相机")
-        tap("checkInCapture")
-        XCTAssertTrue(app.staticTexts["打卡成功"].waitForExistence(timeout: 5))
-        closeCheckIn()
-        openCheckIn()
-        XCTAssertTrue(app.buttons["checkInAction"].isEnabled)
-        closeCheckIn()
-        selectPhotoMode(false)
-    }
-
-    func testDebugTimeCanBeAppliedAndRestored() {
-        start(demo: false)
-        app.tabBars.buttons["设置"].tap()
-        let entry = app.buttons["debugTimeSettings"]
-        if !entry.isHittable { app.swipeUp() }
-        tap("debugTimeSettings")
-
-        let restore = app.buttons["restoreSystemTime"]
-        XCTAssertTrue(restore.waitForExistence(timeout: 5))
-        XCTAssertFalse(restore.isEnabled)
-        tap("applyDebugTime")
-        XCTAssertTrue(restore.isEnabled)
-        tap("restoreSystemTime")
-        XCTAssertFalse(restore.isEnabled)
-    }
+            let restore = app.buttons["restoreSystemTime"]
+            XCTAssertTrue(restore.waitForExistence(timeout: 5))
+            XCTAssertFalse(restore.isEnabled)
+            tap("applyDebugTime")
+            XCTAssertTrue(restore.isEnabled)
+            tap("restoreSystemTime")
+            XCTAssertFalse(restore.isEnabled)
+        }
     #endif
 
     func testParcelPickup() {
@@ -288,7 +290,7 @@ final class MJU_LifeUITests: XCTestCase {
         tap("service-洗烘计时")
         tap("startTimer")
         XCTAssertTrue(app.staticTexts["洗衣计时"].waitForExistence(timeout: 4) ||
-                      app.buttons.matching(NSPredicate(format: "label CONTAINS '洗衣进行中'")).firstMatch.exists)
+            app.buttons.matching(NSPredicate(format: "label CONTAINS '洗衣进行中'")).firstMatch.exists)
         capture("计时中")
         app.buttons.matching(NSPredicate(format: "label CONTAINS '洗衣进行中'")).firstMatch.tap()
         tap("stopTimer")

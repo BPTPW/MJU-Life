@@ -169,9 +169,7 @@ struct ApplicationList: View {
             let other: StudentService = service == .leave ? .vacation : .leave
             if !list.contains(where: \.active) {
                 // A failed check must not cancel a previous high-frequency window.
-                guard let remaining = try? await client.applications(credentials, service: other)
-                else { return }
-                guard client === academic.student else { return }
+                guard let remaining = try? await client.applications(credentials, service: other), client === academic.student else { return }
                 try Task.checkCancellation()
                 academic.applications.replace(remaining, for: other, owner: credentials.username)
             }

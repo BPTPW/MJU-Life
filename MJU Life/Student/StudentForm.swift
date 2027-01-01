@@ -129,7 +129,7 @@ nonisolated struct StudentForm: Sendable {
            let departure = start.dateFormatter.date(from: values[start.id] ?? start.value),
            let arrival = end.dateFormatter.date(from: values[end.id] ?? end.value),
            CampusCalendar.calendar
-           .compare(arrival, to: departure, toGranularity: .day) == .orderedAscending
+               .compare(arrival, to: departure, toGranularity: .day) == .orderedAscending
         {
             throw CampusError.malformed("预计返校日期不能早于离校日期。")
         }
@@ -142,16 +142,16 @@ nonisolated struct StudentForm: Sendable {
                 throw CampusError.malformed("\(field.label)不能超过 500 字。")
             }
             var parts = field.isRange ? input.components(separatedBy: "~") : [input]
-            if editing && field.required
-                && (parts.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
-                    || (field.isRange && parts.count != 2))
+            if editing, field.required,
+               (parts.contains { $0.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+                   || (field.isRange && parts.count != 2))
             {
                 throw CampusError.malformed("请填写\(field.label)。")
             }
-            if editing && field.isRange, parts.count == 2, !parts[1].isEmpty, parts[0] > parts[1] {
+            if editing, field.isRange, parts.count == 2, !parts[1].isEmpty, parts[0] > parts[1] {
                 throw CampusError.malformed("结束时间不能早于开始时间。")
             }
-            if editing && field.isCascade && !input.isEmpty {
+            if editing, field.isCascade, !input.isEmpty {
                 parts = try field.validatedPath(input)
             }
             if field.id.contains("|") {

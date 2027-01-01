@@ -100,7 +100,7 @@ struct WasherView: View {
         guard life.start(run, now: now) else { return }
         navigation.tab = .activity
         dismiss()
-        if notify && !navigation.isSimulatingTime { Task { await life.remind(run) } }
+        if notify, !navigation.isSimulatingTime { Task { await life.remind(run) } }
     }
 }
 

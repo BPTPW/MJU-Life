@@ -83,7 +83,7 @@ struct TimerView: View {
         guard life.start(run, now: now) else { return }
         navigation.tab = .activity
         dismiss()
-        if notify && !navigation.isSimulatingTime { Task { await life.remind(run) } }
+        if notify, !navigation.isSimulatingTime { Task { await life.remind(run) } }
     }
 }
 
@@ -99,7 +99,7 @@ struct RunDetail: View {
             IconTile(name: run.kind.symbol, swatch: .mint, size: 60)
             if let serial = run.machine,
                !serial
-               .hasPrefix("xiaoyi:")
+                   .hasPrefix("xiaoyi:")
             {
                 Text("设备 \(serial)").font(.subheadline).foregroundStyle(Color.muted)
             }

@@ -146,7 +146,7 @@ struct AccountPage: View {
                 phone = binding.phone
                 bound = true
                 summary = try await life.account(binding, water: water)
-            } else if !water && !life.ephemeral {
+            } else if !water, !life.ephemeral {
                 try await challenge()
             }
         }

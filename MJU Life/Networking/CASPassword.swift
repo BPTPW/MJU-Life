@@ -17,11 +17,11 @@ nonisolated enum CASPassword {
             kSecAttrKeyClass: kSecAttrKeyClassPublic,
         ]
         guard let key = SecKeyCreateWithData(
-            Data(sequence) as CFData,
-            attributes as CFDictionary,
-            nil
-        ),
-            SecKeyIsAlgorithmSupported(key, .encrypt, .rsaEncryptionRaw) else { throw invalid }
+                  Data(sequence) as CFData,
+                  attributes as CFDictionary,
+                  nil
+              ),
+              SecKeyIsAlgorithmSupported(key, .encrypt, .rsaEncryptionRaw) else { throw invalid }
 
         // security.js reverses the input then packs each chunk low byte first.
         let size = SecKeyGetBlockSize(key)
@@ -41,7 +41,9 @@ nonisolated enum CASPassword {
             else { throw invalid }
             let hex = (result as Data).map { String(format: "%02x", $0) }.joined()
             var encoded = hex[...]
-            while encoded.count > 4 && encoded.hasPrefix("0000") { encoded = encoded.dropFirst(4) }
+            while encoded.count > 4 && encoded.hasPrefix("0000") {
+                encoded = encoded.dropFirst(4)
+            }
             blocks.append(String(encoded))
         }
         return blocks.joined(separator: " ")

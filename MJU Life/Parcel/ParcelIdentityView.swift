@@ -1,8 +1,9 @@
 import CoreImage.CIFilterBuiltins
 import SwiftUI
 
+@MainActor
 extension ParcelIdentity {
-    @MainActor func render() throws -> UIImage {
+    func render() throws -> UIImage {
         if format == .image {
             guard let data = ParcelClient.decodeImage(content), let image = UIImage(data: data)
             else { throw ParcelFailure.invalid }

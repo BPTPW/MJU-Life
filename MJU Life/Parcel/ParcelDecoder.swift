@@ -21,7 +21,7 @@ nonisolated enum ParcelDecoder {
                     "waybillList",
                     "cabinetPackages",
                     "packageDTOList",
-                    "list"
+                    "list",
                 ]
                 .lazy
                 .map { station.rows($0) }

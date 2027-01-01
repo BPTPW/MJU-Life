@@ -127,7 +127,7 @@
                 ],
                 ["fieldCode": "back", "fieldName": "预计返校日期", "editType": "date", "required": true],
                 ["fieldCode": "name", "fieldName": "紧急联系人姓名", "editable": true, "required": true],
-                ["fieldCode": "phone", "fieldName": "紧急联系人联系方式", "editable": true, "required": true]
+                ["fieldCode": "phone", "fieldName": "紧急联系人联系方式", "editable": true, "required": true],
             ] : [
                 ["fieldCode": "type", "fieldName": "请假类型",
                  "editable": true, "editType": "select", "defaultValue": detail ? "a" : "",

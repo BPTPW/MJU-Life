@@ -212,10 +212,10 @@ struct SettingsPage: View {
                             destination: URL(string: "https://github.com/Yun1uo-07/Mju-tool")!
                         )
                         if let url = Bundle.main.url(
-                            forResource: "CatalogLicense",
-                            withExtension: "txt"
-                        ),
-                            let license = try? String(contentsOf: url, encoding: .utf8)
+                               forResource: "CatalogLicense",
+                               withExtension: "txt"
+                           ),
+                           let license = try? String(contentsOf: url, encoding: .utf8)
                         {
                             Text(verbatim: license).font(.footnote).foregroundStyle(Color.muted)
                         }

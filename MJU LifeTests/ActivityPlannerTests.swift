@@ -1,7 +1,7 @@
 import ActivityKit
 import Foundation
-import Testing
 @testable import MJU_Life
+import Testing
 
 struct ActivityPlannerTests {
     let now = CampusCalendar.time(600, on: CampusCalendar.date(2026, 12, 29)!)
@@ -45,62 +45,62 @@ struct ActivityPlannerTests {
     }
 
     #if DEBUG
-    @Test func simulatedLiveActivityUsesSystemDeadlinesAndShowsCampusTime() throws {
-        let event = exam(2700)
-        let campusTime = event.interval.timeText
-        for offset: TimeInterval in [-432_000, 432_000] {
-            let systemNow = now.addingTimeInterval(-offset)
-            let pending = try #require(LivePlan.make(events: [event], now: now, allowScheduling: true))
-                .forSimulatedClock(offset: offset)
-            #expect(pending.scheduled == systemNow.addingTimeInterval(900))
-            #expect(pending.state.start == systemNow.addingTimeInterval(2700))
-            #expect(pending.stale == pending.state.start)
-            #expect(pending.state.timeText == campusTime)
+        @Test func simulatedLiveActivityUsesSystemDeadlinesAndShowsCampusTime() throws {
+            let event = exam(2700)
+            let campusTime = event.interval.timeText
+            for offset: TimeInterval in [-432_000, 432_000] {
+                let systemNow = now.addingTimeInterval(-offset)
+                let pending = try #require(LivePlan.make(events: [event], now: now, allowScheduling: true))
+                    .forSimulatedClock(offset: offset)
+                #expect(pending.scheduled == systemNow.addingTimeInterval(900))
+                #expect(pending.state.start == systemNow.addingTimeInterval(2700))
+                #expect(pending.stale == pending.state.start)
+                #expect(pending.state.timeText == campusTime)
 
-            let started = try #require(LivePlan.make(events: [event], now: event.interval.start, allowScheduling: true))
-                .forSimulatedClock(offset: offset)
-            #expect(started.scheduled == nil)
-            #expect(started.state == pending.state)
-            #expect(started.stale == systemNow.addingTimeInterval(6300))
-            #expect(started.stale == started.state.end)
-            #expect(LivePlan.make(events: [event], now: event.interval.end, allowScheduling: true) == nil)
+                let started = try #require(LivePlan.make(events: [event], now: event.interval.start, allowScheduling: true))
+                    .forSimulatedClock(offset: offset)
+                #expect(started.scheduled == nil)
+                #expect(started.state == pending.state)
+                #expect(started.stale == systemNow.addingTimeInterval(6300))
+                #expect(started.stale == started.state.end)
+                #expect(LivePlan.make(events: [event], now: event.interval.end, allowScheduling: true) == nil)
+            }
         }
-    }
 
-    #if targetEnvironment(simulator)
-    @Test @MainActor func simulatedLiveActivityUpdatesAndEndsThroughActivityKit() async throws {
-        try #require(Activity<CampusActivityAttributes>.activities.isEmpty)
-        let systemNow = Date.now
-        let offset = now.timeIntervalSince(systemNow)
-        let event = exam(30)
-        let upcoming = try #require(LivePlan.make(events: [event], now: now, allowScheduling: false))
-            .forSimulatedClock(offset: offset)
-        let started = try #require(LivePlan.make(events: [event], now: event.interval.start, allowScheduling: false))
-            .forSimulatedClock(offset: offset)
-        let coordinator = LiveActivityCoordinator()
+        #if targetEnvironment(simulator)
+            @Test @MainActor func simulatedLiveActivityUpdatesAndEndsThroughActivityKit() async throws {
+                try #require(Activity<CampusActivityAttributes>.activities.isEmpty)
+                let systemNow = Date.now
+                let offset = now.timeIntervalSince(systemNow)
+                let event = exam(30)
+                let upcoming = try #require(LivePlan.make(events: [event], now: now, allowScheduling: false))
+                    .forSimulatedClock(offset: offset)
+                let started = try #require(LivePlan.make(events: [event], now: event.interval.start, allowScheduling: false))
+                    .forSimulatedClock(offset: offset)
+                let coordinator = LiveActivityCoordinator()
 
-        let startError = await coordinator.apply(upcoming, canStart: true)
-        #expect(startError == nil)
-        let activity = try #require(Activity<CampusActivityAttributes>.activities.first)
-        #expect(activity.content.state == upcoming.state)
-        #expect(activity.content.staleDate == upcoming.state.start)
+                let startError = await coordinator.apply(upcoming, canStart: true)
+                #expect(startError == nil)
+                let activity = try #require(Activity<CampusActivityAttributes>.activities.first)
+                #expect(activity.content.state == upcoming.state)
+                #expect(activity.content.staleDate == upcoming.state.start)
 
-        let updateError = await coordinator.apply(started, canStart: false)
-        // ActivityKit delivers the content change asynchronously.
-        let clock = ContinuousClock()
-        let deadline = clock.now + .seconds(2)
-        while activity.content.staleDate != started.state.end && clock.now < deadline {
-            try await clock.sleep(for: .milliseconds(50))
-        }
-        let updatedStaleDate = activity.content.staleDate
+                let updateError = await coordinator.apply(started, canStart: false)
+                // ActivityKit delivers the content change asynchronously.
+                let clock = ContinuousClock()
+                let deadline = clock.now + .seconds(2)
+                while activity.content.staleDate != started.state.end, clock.now < deadline {
+                    try await clock.sleep(for: .milliseconds(50))
+                }
+                let updatedStaleDate = activity.content.staleDate
 
-        let endError = await coordinator.apply(nil, canStart: false)
-        #expect(updateError == nil)
-        #expect(updatedStaleDate == started.state.end)
-        #expect(endError == nil)
-        #expect(Activity<CampusActivityAttributes>.activities.isEmpty)
-    }
-    #endif
+                let endError = await coordinator.apply(nil, canStart: false)
+                #expect(updateError == nil)
+                #expect(updatedStaleDate == started.state.end)
+                #expect(endError == nil)
+                #expect(Activity<CampusActivityAttributes>.activities.isEmpty)
+            }
+        #endif
     #endif
 
     @Test func schoolEventsIgnoreUncertainTimes() {
@@ -123,11 +123,11 @@ struct ActivityPlannerTests {
         let courses = [lesson("高数", 1, 1), lesson("高数", 2, 3), lesson("英语", 3, 4),
                        lesson("英语", 5, 6, "B"), lesson("实验", 9, 11)]
         let schedule = AcademicSchedule(term: term, fetchedAt: now, courses: courses)
-        let blocks = schedule.blocks(week: 18, weekday: 2, range: 1...4)
+        let blocks = schedule.blocks(week: 18, weekday: 2, range: 1 ... 4)
         #expect(blocks.map(\.first) == [1, 3, 4])
         #expect(blocks.map(\.last) == [2, 3, 4])
         #expect(blocks.map(\.courses.count) == [1, 2, 1])
-        #expect(schedule.periodRanges(week: 18).last == 9...11)
+        #expect(schedule.periodRanges(week: 18).last == 9 ... 11)
         #expect(schedule.periodRanges(week: 17).count == 2)
     }
 

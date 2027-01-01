@@ -1,6 +1,6 @@
 import Foundation
-import Testing
 @testable import MJU_Life
+import Testing
 
 private actor StubCampus: HTTPTransport {
     enum Mode { case standard, expired, captcha, unexpectedRedirect }
@@ -26,11 +26,11 @@ private actor StubCampus: HTTPTransport {
         case "login":
             if mode == .unexpectedRedirect { return reply("", status: 302, location: "https://untrusted.invalid/login") }
             return reply("""
-                <form action='login?v=1 ' id="fm1" method="POST">
-                <input type=hidden value='a+b=' name=execution />
-                <input type='hidden' disabled name="disabledToken"><input name='password'></form>
-                <form id=fm2 method=post><input name=password></form>
-                """)
+            <form action='login?v=1 ' id="fm1" method="POST">
+            <input type=hidden value='a+b=' name=execution />
+            <input type='hidden' disabled name="disabledToken"><input name='password'></form>
+            <form id=fm2 method=post><input name=password></form>
+            """)
         case "getKaptchaStatus": return reply(mode == .captcha ? "true" : "false")
         case "getPubKey":
             return reply(#"{"modulus":"\#(String(repeating: "f", count: 128))","exponent":"10001"}"#)
@@ -39,10 +39,10 @@ private actor StubCampus: HTTPTransport {
         case "xskbcx_cxXskbcxIndex.html":
             if mode == .expired { return reply("", status: 901) }
             return reply("""
-                <select id=xnm><option value=2026 selected>2026</option></select>
-                <select name='xqm'><option value=3 selected>1</option>
-                <option value="12">2</option><option disabled value=16>3</option></select>
-                """)
+            <select id=xnm><option value=2026 selected>2026</option></select>
+            <select name='xqm'><option value=3 selected>1</option>
+            <option value="12">2</option><option disabled value=16>3</option></select>
+            """)
         case "xskbcx_cxXsgrkb.html":
             return reply(#"{"kbList":[{"kcmc":"课程","xqh_id":1,"xqj":3,"jc":"1-2节","zcd":"1-5周(单)","jxbsftkbj":1}],"sjkList":[{"kcmc":"实验","sfsjk":"1"}],"xsxx":{"XM":"同学"}}"#)
         case "xskbcx_cxRjc.html": return reply("[]")
@@ -58,7 +58,8 @@ private actor StubCampus: HTTPTransport {
             pages.append(page)
             let fields = Set(body.components(separatedBy: "&"))
             for pair in ["xnm=2026", "xqm=3", "sfzgcj=", "cxbkjgcj=", "kcbj=", "pkey=", "_search=false",
-                         "queryModel.currentPage=\(page)", "queryModel.showCount=15", "time=\(page - 1)"] {
+                         "queryModel.currentPage=\(page)", "queryModel.showCount=15", "time=\(page - 1)"]
+            {
                 #expect(fields.contains(pair))
             }
             return reply(#"{"totalPage":2,"items":[{"kcmc":"课程","jd":4,"xfjd":12,"jsxm":"任课老师"}]}"#)
@@ -133,7 +134,7 @@ struct AcademicClientTests {
         #expect(await server.logins == 1)
     }
 
-    @Test func restrictCredentialsAndOrigins() async throws {
+    @Test func restrictCredentialsAndOrigins() async {
         let server = StubCampus()
         await server.switchMode(.unexpectedRedirect)
         await #expect(throws: CampusError.unsafeAddress) { try await AcademicClient(transport: server).sync(demo) }

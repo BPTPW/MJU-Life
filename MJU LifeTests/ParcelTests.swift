@@ -1,7 +1,7 @@
 import Foundation
-import UIKit
-import Testing
 @testable import MJU_Life
+import Testing
+import UIKit
 
 struct ParcelTests {
     @Test func mergesOnlyByWaybillInPlatformOrder() {
@@ -12,7 +12,7 @@ struct ParcelTests {
             Parcel(platform: .duoduo, code: "75", tracking: "YT2"),
             Parcel(platform: .duoduo, code: "12", tracking: "YT1", address: "南区", image: "photo"),
             Parcel(platform: .cainiao, code: "23", tracking: " yt1 ", station: "南门"),
-            Parcel(platform: .ruyi, code: "23", tracking: "YT3")
+            Parcel(platform: .ruyi, code: "23", tracking: "YT3"),
         ])
         #expect(rows.map(\.code) == ["23", "75", "888", "888", "23"])
         #expect(rows.first?.station == "南门")
@@ -23,11 +23,11 @@ struct ParcelTests {
 }
 
 extension ParcelTests {
-    @Test func excludesCollectedAndInTransitOrders() throws {
+    @Test func excludesCollectedAndInTransitOrders() {
         let rows: [JSONMap] = [["status": "3", "signTime": "昨天"], ["pickedWaybill": true],
                                ["pickupCode": "A1", "upCpCode": "ZTO"], ["status": "4"]]
         let page = ParcelDecoder.cainiaoPage(["stationPackageAssembleList": [
-            ["stationMessageDTO": ["stationName": "北门"], "groupList": [["certainPickupWaybillList": rows]]]
+            ["stationMessageDTO": ["stationName": "北门"], "groupList": [["certainPickupWaybillList": rows]]],
         ]])
         #expect(page.count == 4)
         #expect(page.parcels.map(\.code) == ["A1"])
@@ -38,8 +38,8 @@ extension ParcelTests {
             "track_info_list": [["status_type": 500], ["status_type": 200],
                                 ["status_type": 400, "tracking_number": "A", "goods_name": "书"]],
             "combine_list": [["company_name": "一区", "combine_track_list": [
-                ["pick_code": "取件码 1-2-3", "tracking_number": "A"]
-            ]]]
+                ["pick_code": "取件码 1-2-3", "tracking_number": "A"],
+            ]]],
         ])
         let merged = Parcel.merged(orders)
         #expect(merged.map(\.code) == ["1-2-3"])
@@ -50,7 +50,7 @@ extension ParcelTests {
     @Test func stationGroupsAndCabinets() {
         let ruyi = ParcelDecoder.ruyi(["waitTakeOrderResponseList": [
             ["stationName": "二区", "orderList": [["takeCode": "001"], ["pickCode": "002"]]],
-            ["pickupCode": "003"]
+            ["pickupCode": "003"],
         ], "takeOrderResponseList": [["takeCode": "004"]]])
         #expect(ruyi.map(\.code) == ["001", "002", "003"])
         #expect(ruyi.first?.station == "二区")
@@ -59,15 +59,17 @@ extension ParcelTests {
     }
 }
 
+@MainActor
 extension ParcelTests {
-    @Test @MainActor func duoduoOfflineWebModule() async throws {
+    @Test func duoduoOfflineWebModule() async throws {
         let header = try await DuoduoClient().requestHeader(time: "1800000000000")
         #expect(header.count > 50)
     }
 }
 
+@MainActor
 extension ParcelTests {
-    @Test @MainActor func bindingPersistsAndLastUnbindRemovesKeychainItem() async throws {
+    @Test func bindingPersistsAndLastUnbindRemovesKeychainItem() async throws {
         let vault = KeychainStore(service: "parcel-tests-\(UUID())")
         let store = ParcelStore(vault: vault)
         let account = ParcelAccount(platform: .sf, number: "demo0000", token: "demo")
@@ -81,8 +83,9 @@ extension ParcelTests {
     }
 }
 
+@MainActor
 extension ParcelTests {
-    @Test @MainActor func identityPayloadFormats() throws {
+    @Test func identityPayloadFormats() throws {
         let qr = try ParcelIdentity(.qr, "DEMO1234").render()
         let bars = try ParcelIdentity(.barcode, "DEMO-1234-1234-5678").render()
         #expect(qr.size.width == qr.size.height)
@@ -95,12 +98,12 @@ extension ParcelTests {
     }
 
     #if DEBUG
-    @Test @MainActor func exampleUnbindOnlyAffectsExample() async throws {
-        let store = ParcelStore.example()
-        try await store.update(.ruyi, account: nil)
-        #expect(store.accounts.count == 3)
-        #expect(store.parcels.map(\.platform) == [.cainiao, .duoduo, .sf])
-        #expect(ParcelStore.example().parcels.count == 4)
-    }
+        @Test func exampleUnbindOnlyAffectsExample() async throws {
+            let store = ParcelStore.example()
+            try await store.update(.ruyi, account: nil)
+            #expect(store.accounts.count == 3)
+            #expect(store.parcels.map(\.platform) == [.cainiao, .duoduo, .sf])
+            #expect(ParcelStore.example().parcels.count == 4)
+        }
     #endif
 }
